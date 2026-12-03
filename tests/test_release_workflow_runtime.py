@@ -13,8 +13,8 @@ workflow asset for N text lines.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 #: @brief Repository root directory.
 #: @details Resolves the current test file ancestry to the repository root.

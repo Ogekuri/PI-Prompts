@@ -241,6 +241,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-100**: MUST include in the `## Absolute Rules, Non-Negotiable` section of every bundled prompt a byte-identical `CRITICAL` bullet forbidding any modification of pi-cli configuration or pi-usereq extension configuration.
 - **REQ-101**: MUST require that bullet to forbid such configuration modifications performed to make `req-static-check` tests pass.
 - **REQ-102**: MUST place that bullet as the first CRITICAL bullet of the `## Absolute Rules, Non-Negotiable` section in every bundled prompt.
+- **REQ-103**: MUST require that bullet to explicitly name `~/.pi` and `~/.config/pi-usereq` as non-modifiable configuration locations of the installed and running instances.
 
 ### 3.3 Analyze Prompt
 - **ANZ-CTX-001**: MUST define the `## Purpose` section to instruct: Enable evidence-backed reasoning about a request or investigation by grounding conclusions in the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), the runtime/workflow model (`%%DOC_PATH%%/WORKFLOW.md`), references (`%%DOC_PATH%%/REFERENCES.md`), and the actual implementation, so downstream LLM Agents MUST choose the correct follow-up workflow with minimal re-discovery.

@@ -12,8 +12,8 @@ Complexity: O(N) file reads for N tracked standalone Markdown documents.
 
 from __future__ import annotations
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 #: @brief Repository root directory.
 #: @details Resolves the current test file ancestry to the repository root.

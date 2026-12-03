@@ -14,8 +14,8 @@ Complexity: O(N) file reads for N bundled prompts.
 
 from __future__ import annotations
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 #: @brief Repository root directory.
 #: @details Resolves the repository root from this test file ancestry.

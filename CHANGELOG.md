@@ -1,12 +1,17 @@
 # Changelog
 
-## [0.12.22](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.22) - 2026-11-27
+## [0.12.23](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.23) - 2026-12-03
 ### ⛰️  Features
+- add mandatory no-config-modification rule to all prompts [useReq] *(prompts)*
+  Requirements: add REQ-100, REQ-101, REQ-102 mandating a byte-identical CRITICAL bullet in every bundled prompt forbidding any modification of pi-cli or pi-usereq extension configuration, in particular to make req-static-check tests pass.
+  Implementation: insert the canonical bullet as the first CRITICAL bullet of the '## Absolute Rules, Non-Negotiable' section in all 15 bundled prompts under src/prompts/.
+  Verification: byte-identity and placement verified 15/15; unit tests 13/13 pass; static check reports only 3 pre-existing baseline ruff I001 findings in untouched test files.
 - Add mandatory requirements check.
 - Require self-contained agent requests. *(handoff)*
 - prevent fixed-width commit line breaks [useReq] *(git-commit)*
 
 ### 🐛  Bug Fixes
+- Delete .pi-usereq.json file.
 - Update .pi-usereq.json file.
 - Update .gitignore file.
 - remove obsolete line-number option guidance [useReq] *(prompts)*
@@ -21,6 +26,8 @@
 - Remove .pi-usereq.json file.
 
 ### 🚜  Changes
+- treat external static-check findings as out-of-scope [useReq] *(prompts)*
+  Add REQ-098/REQ-099 to the SRS: ignore static-analysis warnings and failures originating from external packages and dependencies (security and implementation findings) and rate static-check OK when all project code-base issues are resolved even if the tool terminates in error. Scope the req-static-check re-run loop to the project code base and add the byte-identical canonical interpretation bullet to change, check, cover, fix, implement, new, and refactor prompts.
 - require context-first analysis and ordered search tools [useReq] *(prompts)*
   Define separate lookup priorities for canonical documents and source files.
   Align all 15 workflows with ICO-CTX-008 and ICO-CTX-012 through ICO-CTX-014.
@@ -306,7 +313,7 @@
 - \[0.10.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.10.0
 - \[0.11.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
-- \[0.12.22\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.22
+- \[0.12.23\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.23
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -320,4 +327,4 @@
 [0.10.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.9.0..v0.10.0
 [0.11.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
-[0.12.22]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.22
+[0.12.23]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.23

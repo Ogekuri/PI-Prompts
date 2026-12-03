@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.12.23](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.23) - 2026-12-03
+## [0.12.24](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.24) - 2026-12-03
 ### ⛰️  Features
 - add mandatory no-config-modification rule to all prompts [useReq] *(prompts)*
   Requirements: add REQ-100, REQ-101, REQ-102 mandating a byte-identical CRITICAL bullet in every bundled prompt forbidding any modification of pi-cli or pi-usereq extension configuration, in particular to make req-static-check tests pass.
@@ -11,6 +11,8 @@
 - prevent fixed-width commit line breaks [useReq] *(git-commit)*
 
 ### 🐛  Bug Fixes
+- sort stdlib imports; land config-path prompt clarification [useReq] *(tests)*
+  Reorder stdlib imports in 3 test files to fix ruff I001 findings.; Add REQ-103: config bullet must name ~/.pi and ~/.config/pi-usereq paths.; Update the byte-identical CRITICAL bullet in all 15 bundled prompts.; No test semantics changed; 13/13 unit tests pass; req-static-check clean.
 - Delete .pi-usereq.json file.
 - Update .pi-usereq.json file.
 - Update .gitignore file.
@@ -313,7 +315,7 @@
 - \[0.10.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.10.0
 - \[0.11.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
-- \[0.12.23\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.23
+- \[0.12.24\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.24
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -327,4 +329,4 @@
 [0.10.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.9.0..v0.10.0
 [0.11.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
-[0.12.23]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.23
+[0.12.24]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.24

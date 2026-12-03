@@ -238,6 +238,9 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-097**: MUST require the rule to continue incomplete audits in bounded batches and prevent staging or committing until the audit is complete.
 - **REQ-098**: MUST instruct agents in bundled prompts executing `req-static-check` to ignore static-analysis warnings and failures, including security and implementation findings, originating from external packages and dependencies outside the project code base.
 - **REQ-099**: MUST instruct agents in bundled prompts executing `req-static-check` to consider static-check OK when all project code-base issues are resolved even if the tool terminates in error due to external package or dependency failures.
+- **REQ-100**: MUST include in the `## Absolute Rules, Non-Negotiable` section of every bundled prompt a byte-identical `CRITICAL` bullet forbidding any modification of pi-cli configuration or pi-usereq extension configuration.
+- **REQ-101**: MUST require that bullet to forbid such configuration modifications performed to make `req-static-check` tests pass.
+- **REQ-102**: MUST place that bullet as the first CRITICAL bullet of the `## Absolute Rules, Non-Negotiable` section in every bundled prompt.
 
 ### 3.3 Analyze Prompt
 - **ANZ-CTX-001**: MUST define the `## Purpose` section to instruct: Enable evidence-backed reasoning about a request or investigation by grounding conclusions in the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), the runtime/workflow model (`%%DOC_PATH%%/WORKFLOW.md`), references (`%%DOC_PATH%%/REFERENCES.md`), and the actual implementation, so downstream LLM Agents MUST choose the correct follow-up workflow with minimal re-discovery.

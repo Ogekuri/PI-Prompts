@@ -99,9 +99,15 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 - **DES-003**: MUST implement text-first interaction semantics and MUST NOT require GUI-specific behavior.
 - **DES-004**: MUST preserve reusable keyword tokens exactly so installation-time substitution remains valid.
 - **DES-005**: MUST maintain reusable instruction snippets under `src/instructions/` as canonical blocks consumed by prompts via placeholder tokens or verbatim inlining.
-- **DES-006**: MUST author bundled prompt and template documents under `src/` as standalone Markdown starting with a level-1 title and omitting YAML front matter.
+- **DES-006**: MUST author bundled template documents under `src/templates/` as standalone Markdown starting with a level-1 title and omitting YAML front matter.
+- **DES-011**: MUST begin every Markdown prompt under `src/prompts/` with YAML front matter followed by its level-1 title.
+- **DES-012**: MUST include nonempty `description` and `argument-hint` strings derived from each prompt's behavior in its YAML front matter.
+- **DES-013**: MUST set each prompt's YAML `version` to `"0.12.24"` and `compatibility.cli-usereq` to `"%%PIUSEREQVERSION%%"`.
+- **DES-014**: MUST express each prompt's YAML `usage` as a multiline folded scalar describing its invocation and scope.
+- **DES-015**: MUST verify that every bundled prompt begins with YAML front matter containing the required metadata and a following level-1 title.
+- **DES-016**: MUST verify prompt metadata values against DES-012, DES-013, DES-014, and REQ-027.
 - **DES-007**: MUST NOT embed repository validation, worktree creation, or merge-handling steps in bundled prompts because those concerns are externalized.
-- **DES-008**: MUST exempt root README.md from the DES-006 level-1 title-start constraint.
+- **DES-008**: MUST exempt root README.md from the DES-006 template title-start constraint.
 - **DES-009**: MUST define in `Document_Source_Code_in_Doxygen_Style.md` an explicit exemption stating that SKILL and PROMPT Markdown files, `BOOTSTRAP.md`, `IDENTITY.md`, `SOUL.md`, `USER.md`, and `AGENTS.md` require no Doxygen-style tags.
 - **DES-010**: MUST apply the DES-009 Doxygen-tag exemption to every harness/cli agentic-flow system Markdown document even when tracked as part of harness/cli sources.
 
@@ -152,7 +158,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-014**: MUST define `write.md` to generate an SRS from user-request text without relying on source-code evidence.
 - **REQ-015**: MUST define `readme.md` to update root `README.md` from user-visible implementation evidence only.
 - **REQ-016**: MUST define `flowchart.md` to generate `FLOWCHART.md` as a Mermaid flowchart of primary program flow from source-code evidence only.
-- **REQ-017**: MUST validate placeholder tokens by allowing only `%%ARGS%%`, `%%COMMIT%%`, `%%CONTEXT_FILES%%`, `%%DOC_PATH%%`, `%%GUIDELINES_FILES%%`, `%%PROMPT%%`, `%%SRC_PATHS%%`, `%%TEMPLATE_PATH%%`, and `%%TEST_PATH%%`, except artifacts that intentionally contain no placeholder tokens.
+- **REQ-017**: MUST validate placeholder tokens by allowing only `%%ARGS%%`, `%%COMMIT%%`, `%%CONTEXT_FILES%%`, `%%DOC_PATH%%`, `%%GUIDELINES_FILES%%`, `%%PIUSEREQVERSION%%`, `%%PROMPT%%`, `%%SRC_PATHS%%`, `%%TEMPLATE_PATH%%`, and `%%TEST_PATH%%`, except artifacts that intentionally contain no placeholder tokens.
 - **REQ-018**: MUST NOT contain typo and grammar errors, except fenced code blocks, inline-code spans, literal error strings, placeholders, and command snippets.
 - **REQ-019**: MUST enforce canonical phrasing for shared operational instructions across prompts using built-in tools (`req-static-check`, `req-references`, `req-search`, `req-files-search`) and `%%COMMIT%%` injection, allowing workflow-name specialization only.
 - **REQ-020**: MUST require prompt instructions that generate shell commands to emit only linear commands compatible with restrictive filtering systems.

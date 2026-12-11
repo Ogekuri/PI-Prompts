@@ -1,3 +1,14 @@
+---
+description: "Implement and verify functionality specified by the existing SRS, including from scratch."
+argument-hint: "Optionally provide implementation context within the existing requirements."
+version: "0.12.24"
+compatibility:
+  cli-usereq: "%%PIUSEREQVERSION%%"
+usage: >
+  Provide any implementation context consistent with the SRS.
+  Implements missing requirements, verifies the result, updates runtime documentation, and commits.
+---
+
 # Implement source code from requirements from scratch
 
 ## Purpose

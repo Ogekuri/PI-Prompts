@@ -1,3 +1,14 @@
+---
+description: "Implement and verify missing coverage for existing requirements without changing the SRS."
+argument-hint: "Identify uncovered requirements and relevant evidence."
+version: "0.12.24"
+compatibility:
+  cli-usereq: "%%PIUSEREQVERSION%%"
+usage: >
+  Provide uncovered requirement IDs and supporting context.
+  Implements focused coverage, verifies the changes, and commits without changing the SRS.
+---
+
 # Implement minimal changes to cover uncovered existing requirements
 
 ## Purpose

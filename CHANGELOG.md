@@ -1,7 +1,8 @@
 # Changelog
 
-## [0.12.24](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.24) - 2026-12-03
+## [0.13.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0) - 2026-12-11
 ### ⛰️  Features
+- Add YAML tang on prompts.
 - add mandatory no-config-modification rule to all prompts [useReq] *(prompts)*
   Requirements: add REQ-100, REQ-101, REQ-102 mandating a byte-identical CRITICAL bullet in every bundled prompt forbidding any modification of pi-cli or pi-usereq extension configuration, in particular to make req-static-check tests pass.
   Implementation: insert the canonical bullet as the first CRITICAL bullet of the '## Absolute Rules, Non-Negotiable' section in all 15 bundled prompts under src/prompts/.
@@ -315,7 +316,7 @@
 - \[0.10.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.10.0
 - \[0.11.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
-- \[0.12.24\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.24
+- \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -329,4 +330,4 @@
 [0.10.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.9.0..v0.10.0
 [0.11.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
-[0.12.24]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.12.24
+[0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0

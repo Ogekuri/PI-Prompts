@@ -224,14 +224,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-077**: MUST require every bundled prompt's final JSON contract to execute `req-result-json-validator` on the complete final JSON object before emitting the final response.
 - **REQ-078**: MUST require the final JSON contract to block emission while `req-result-json-validator` reports an invalid structure and to forbid presuming correctness without executing the tool.
 - **REQ-079**: MUST inform the agent in every bundled prompt that `req-result-json-validator` validates only the final structured result JSON and is not a validator for generic JSON artifacts.
-- **REQ-080**: MUST refer to pi-usereq global tools in bundled prompts by their canonical names: `req-compress`, `req-references`, `req-search`, `req-static-check`, `req-summarize`, and `req-tokens`.
-- **REQ-081**: MUST refer to pi-usereq file-scoped tools in bundled prompts by their canonical names: `req-files-compress`, `req-files-search`, `req-files-static-check`, `req-files-summarize`, and `req-files-tokens`.
+- **REQ-080**: MUST refer to pi-usereq global tools used in bundled prompts by their canonical names: `req-references`, `req-search`, and `req-static-check`.
+- **REQ-081**: MUST refer to the pi-usereq file-scoped tool used in bundled prompts by its canonical name `req-files-search`.
 - **REQ-082**: MUST refer to the pi-usereq result validator in bundled prompts by its canonical name `req-result-json-validator`.
 - **REQ-083**: MUST include in every bundled prompt a mandatory pre-execution directive requiring the agent to verify, before executing any workflow activity, that `req-search`, `req-files-search`, `req-static-check`, `req-references`, and `req-result-json-validator` are registered and accessible.
 - **REQ-084**: MUST require that directive to terminate the workflow with the exact diagnostic `ERROR: Required tools are not registered or accessible!` in `outcome` and `result` set to `error` when any required tool is not correctly registered or accessible.
 - **REQ-085**: MUST keep that directive byte-identical across all bundled prompts and MUST place it as the first CRITICAL bullet of the `## Execution Directives` section.
 - **REQ-086**: MUST require canonical commit-message generation to avoid unnecessary carriage returns or line feeds, including fixed-width paragraph alignment.
-- **REQ-087**: MUST describe `req-compress`, `req-files-compress`, `req-search`, and `req-files-search` as always emitting original source line numbers without an `enable-line-numbers` option.
+- **REQ-087**: MUST describe `req-search` and `req-files-search` as always emitting original source line numbers without an `enable-line-numbers` option.
 - **REQ-088**: MUST designate `req-search` and `req-files-search` as preferred extraction methods for named objects, functions, and data structures, returning exact source content including comments.
 - **REQ-089**: MUST enforce in change-implementing prompts the default that implemented changes exclude backward-compatibility logic and legacy support for features, commands, communication interfaces, GUI, TUI, and configurations.
 - **REQ-090**: MUST bypass the REQ-089 default only when the User's Request explicitly indicates the specific compatibility support to implement.
@@ -241,7 +241,17 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-094**: MUST include a critical non-negotiable audit completion rule in prompts that require requirement-by-requirement compliance audits.
 - **REQ-095**: MUST require the rule to verify and record an `OK` or `FAIL` result with required evidence for every audited requirement before proceeding to the next step.
 - **REQ-096**: MUST require the rule to preserve audit scope despite iteration and context economy constraints.
-- **REQ-097**: MUST require the rule to continue incomplete audits in bounded batches and prevent staging or committing until the audit is complete.
+- **REQ-097**: MUST require the rule to continue incomplete audits autonomously in bounded batches and prevent staging or committing until the audit is complete.
+- **REQ-104**: MUST require audit records to enumerate every in-scope ID with pending, OK, or FAIL status and verifiable evidence for each examined ID.
+- **REQ-105**: MUST require audit records to identify the scope, current requirement and evidence versions, and the next ID to examine.
+- **REQ-106**: MUST require interrupted audits to report the concrete blocker, partial results, remaining IDs, and a self-contained resumption instruction without claiming success.
+- **REQ-107**: MUST require resumed audits to validate previous requirements and evidence against current state, reexamine affected IDs, and continue pending IDs.
+- **REQ-108**: MUST define audit record location, lifetime, and a fallback when durable storage is unavailable without assuming worktree persistence.
+- **REQ-109**: MUST require commit candidates to be attributed to the authorized task and verified, including intentional inherited worktree changes.
+- **REQ-110**: MUST block commits when changes are unrelated or cannot be attributed, preserving those changes without reset, clean, or stash.
+- **REQ-111**: MUST require workflows that cannot edit requirements to hand inherited SRS deltas to an appropriate requirements workflow without modifying or committing them.
+- **REQ-112**: MUST limit commits to verified intentional changes after applicable audits complete.
+- **REQ-113**: MUST resume an interrupted audit at its recorded workflow step after validating the effects of earlier completed steps.
 - **REQ-098**: MUST instruct agents in bundled prompts executing `req-static-check` to ignore static-analysis warnings and failures, including security and implementation findings, originating from external packages and dependencies outside the project code base.
 - **REQ-099**: MUST instruct agents in bundled prompts executing `req-static-check` to consider static-check OK when all project code-base issues are resolved even if the tool terminates in error due to external package or dependency failures.
 - **REQ-100**: MUST include in the `## Absolute Rules, Non-Negotiable` section of every bundled prompt a byte-identical `CRITICAL` bullet forbidding any modification of pi-cli configuration or pi-usereq extension configuration.

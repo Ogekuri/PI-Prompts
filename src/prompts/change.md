@@ -1,7 +1,7 @@
 ---
 description: "Update requirements for a requested behavior change, then implement and verify the traced changes."
 argument-hint: "Describe the requested behavior change."
-version: "0.12.24"
+version: "0.13.1"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

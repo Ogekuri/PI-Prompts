@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.13.1](https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.1) - 2026-12-13
+## [0.13.2](https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.2) - 2026-12-13
+### 🐛  Bug Fixes
+- Fix promtps version number.
+- Update .galias.conf file.
+
 ### 🚜  Changes
 - drop pinned prompt version from DES-013 [useReq] *(requirements)*
   Remove the specific version pin from DES-013: prompt version values are release-managed data updated automatically during release phases.
@@ -329,7 +333,7 @@
 - \[0.11.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
-- \[0.13.1\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.1
+- \[0.13.2\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.2
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -344,4 +348,4 @@
 [0.11.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
-[0.13.1]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.1
+[0.13.2]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.2

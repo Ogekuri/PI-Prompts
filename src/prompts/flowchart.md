@@ -3,7 +3,7 @@ description: "Generate a Mermaid flowchart of the primary execution flow from so
 argument-hint: "No input required; analyzes the project source."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Invoke to regenerate the primary execution flowchart.
   Analyzes source flow, writes FLOWCHART.md, and commits the document.

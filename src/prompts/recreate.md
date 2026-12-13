@@ -3,7 +3,7 @@ description: "Reorganize the SRS from repository evidence while preserving exist
 argument-hint: "No input required; uses the existing SRS and source."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Invoke to rebuild and validate the SRS structure.
   Preserves existing IDs, validates against source evidence, and commits the SRS.

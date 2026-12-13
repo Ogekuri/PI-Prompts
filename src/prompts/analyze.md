@@ -3,7 +3,7 @@ description: "Analyze a request against project requirements and source evidence
 argument-hint: "Describe the question or investigation."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Provide the question to investigate and relevant context.
   Produces a read-only evidence-backed report and identifies required follow-up workflows.

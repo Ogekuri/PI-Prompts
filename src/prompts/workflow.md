@@ -3,7 +3,7 @@ description: "Generate an execution-unit and call-trace model from repository so
 argument-hint: "No input required; analyzes the project source."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Invoke to regenerate WORKFLOW.md from source evidence.
   Writes the runtime model or the prescribed no-source result, then commits.

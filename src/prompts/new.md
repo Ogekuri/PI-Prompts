@@ -3,7 +3,7 @@ description: "Add new requirements and implement and verify the corresponding ca
 argument-hint: "Describe the new capability and its constraints."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Provide the new capability and relevant acceptance criteria.
   Adds requirements, implements and verifies traced changes, and commits the result.

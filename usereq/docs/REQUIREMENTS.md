@@ -102,7 +102,7 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 - **DES-006**: MUST author bundled template documents under `src/templates/` as standalone Markdown starting with a level-1 title and omitting YAML front matter.
 - **DES-011**: MUST begin every Markdown prompt under `src/prompts/` with YAML front matter followed by its level-1 title.
 - **DES-012**: MUST include nonempty `description` and `argument-hint` strings derived from each prompt's behavior in its YAML front matter.
-- **DES-013**: MUST set each prompt's YAML `version` to `"0.12.24"` and `compatibility.cli-usereq` to `"%%PIUSEREQVERSION%%"`.
+- **DES-013**: MUST set each prompt's YAML `version` to `"0.12.24"` and `compatibility.pi-usereq` to `"%%PIUSEREQVERSION%%"`.
 - **DES-014**: MUST express each prompt's YAML `usage` as a multiline folded scalar describing its invocation and scope.
 - **DES-015**: MUST verify that every bundled prompt begins with YAML front matter containing the required metadata and a following level-1 title.
 - **DES-016**: MUST verify prompt metadata values against DES-012, DES-013, DES-014, and REQ-027.

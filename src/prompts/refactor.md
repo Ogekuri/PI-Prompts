@@ -3,7 +3,7 @@ description: "Refactor implementation internals while preserving requirements an
 argument-hint: "Describe the desired internal improvement."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Provide the refactoring goal and relevant constraints.
   Implements and verifies a behavior-preserving refactor and commits without changing the SRS.

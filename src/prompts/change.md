@@ -3,7 +3,7 @@ description: "Update requirements for a requested behavior change, then implemen
 argument-hint: "Describe the requested behavior change."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Provide the behavior change and relevant constraints.
   Updates the SRS, implements and verifies traced changes, and commits the results.

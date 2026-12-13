@@ -3,7 +3,7 @@ description: "Draft an SRS from a user request without relying on repository sou
 argument-hint: "Describe the system and its desired requirements."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Provide the system goals, behaviors, and constraints.
   Writes an English SRS from the request, records assumptions, and commits the document.

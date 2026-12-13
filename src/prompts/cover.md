@@ -3,7 +3,7 @@ description: "Implement and verify missing coverage for existing requirements wi
 argument-hint: "Identify uncovered requirements and relevant evidence."
 version: "0.12.24"
 compatibility:
-  cli-usereq: "%%PIUSEREQVERSION%%"
+  pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
   Provide uncovered requirement IDs and supporting context.
   Implements focused coverage, verifies the changes, and commits without changing the SRS.

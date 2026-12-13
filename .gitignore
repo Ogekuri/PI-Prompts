@@ -36,7 +36,7 @@
 !scripts/**/*
 !images/
 !images/**/*
-!.pi-usereq.json
+!.usereq.conf
 !usereq/
 !usereq/docs/
 !usereq/docs/**/*.md

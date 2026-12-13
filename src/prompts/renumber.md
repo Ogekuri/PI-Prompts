@@ -1,7 +1,7 @@
 ---
 description: "Renumber SRS requirement IDs deterministically while preserving requirement text and order."
 argument-hint: "No input required; operates on the existing SRS."
-version: "0.13.3"
+version: "0.14.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

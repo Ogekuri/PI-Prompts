@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.13.3](https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.3) - 2026-12-13
+## [0.14.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0) - 2026-12-13
 ### ⛰️  Features
 - Add .usereq.conf file.
 
@@ -9,6 +9,12 @@
 - Update .galias.conf file.
 
 ### 🚜  Changes
+- apply Phase 1 prompt, template, instruction, and SRS improvements [useReq] *(prompts)*
+  SRS: update usereq/docs/REQUIREMENTS.md (v0.10.0) adding DES-017..021, REQ-114..124, RNB-STP-009 and updating affected workflow/template/instruction requirements.
+  Instructions: replace nonexistent git-status tool with bash git status --porcelain in git_commit.md and clarify AUTO_GIT_COMMIT=disable git-write restriction in git_read-only.md.
+  Templates: adopt tiered Doxygen policy and valid multi-language tags, align Requirements_Template.md RFC 2119 examples and subsystem grouping, and integrate HDT_Test_Authoring_Guide.md with direct-edit JSON workflows.
+  Prompts: resolve readme/check/analyze/renumber/workflow defects, introduce impact-scoped audits and define-once DAG call-traces, align unit-test rules, scope tool checks, bound retries, add pre-commit fail gates, deduplicate guidelines and Present results, add trust boundaries, and clean cross-prompt inconsistencies.
+  Verification: cli-usereq static-check clean; python3 -m unittest discover -s tests -t tests passed 16/16; 439/439 SRS requirement IDs verified OK.
 - drop pinned prompt version from DES-013 [useReq] *(requirements)*
   Remove the specific version pin from DES-013: prompt version values are release-managed data updated automatically during release phases.
   Relax tests/test_markdown_documents.py _PROMPT_HEADER to validate the version field as any quoted string instead of the pinned 0.12.24 value.
@@ -336,7 +342,7 @@
 - \[0.11.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
-- \[0.13.3\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.3
+- \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -351,4 +357,4 @@
 [0.11.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
-[0.13.3]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.3
+[0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0

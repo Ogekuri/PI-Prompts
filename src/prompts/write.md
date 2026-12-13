@@ -1,7 +1,7 @@
 ---
 description: "Draft an SRS from a user request without relying on repository source evidence."
 argument-hint: "Describe the system and its desired requirements."
-version: "0.13.3"
+version: "0.14.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.1](https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.1) - 2026-12-13
+### 🚜  Changes
+- drop pinned prompt version from DES-013 [useReq] *(requirements)*
+  Remove the specific version pin from DES-013: prompt version values are release-managed data updated automatically during release phases.
+  Relax tests/test_markdown_documents.py _PROMPT_HEADER to validate the version field as any quoted string instead of the pinned 0.12.24 value.
+  Verification: req-static-check clean; python3 -m unittest discover -s tests -t tests passed 16 tests; requirement audit 428/428 IDs OK.
+- rename compatibility key to pi-usereq [useReq] *(prompts)*
+  Update DES-013 to require compatibility.pi-usereq instead of compatibility.cli-usereq in usereq/docs/REQUIREMENTS.md.
+  Rename the front-matter compatibility key to pi-usereq in all 15 bundled prompts, preserving the %%PIUSEREQVERSION%% token exactly.
+  Align tests/test_markdown_documents.py prompt-header regex with the updated DES-013 contract.
+  Verification: req-static-check clean; python3 -m unittest discover -s tests -t tests passed 16 tests; requirement audit 428/428 IDs OK.
+
 ## [0.13.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0) - 2026-12-11
 ### ⛰️  Features
 - Add YAML tang on prompts.
@@ -317,6 +329,7 @@
 - \[0.11.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.11.0
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
+- \[0.13.1\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.1
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -331,3 +344,4 @@
 [0.11.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.10.0..v0.11.0
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
+[0.13.1]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.13.1

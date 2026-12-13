@@ -37,7 +37,7 @@ _PROMPT_HEADER = re.compile(
     r'\A---\n'
     r'description: (?P<description>"(?:[^"\\\n]|\\.)*")\n'
     r'argument-hint: (?P<hint>"(?:[^"\\\n]|\\.)*")\n'
-    r'version: "0\.12\.24"\n'
+    r'version: "(?:[^"\\\n]|\\.)*"\n'
     r'compatibility:\n  pi-usereq: "%%PIUSEREQVERSION%%"\n'
     r'usage: >\n(?P<usage>(?:  [^\n]+\n){2,})'
     r'---\n\n# [^\n]+\n'

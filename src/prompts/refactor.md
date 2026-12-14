@@ -1,7 +1,7 @@
 ---
 description: "Refactor implementation internals while preserving requirements and observable behavior."
 argument-hint: "Describe the desired internal improvement."
-version: "0.16.0"
+version: "0.16.1"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

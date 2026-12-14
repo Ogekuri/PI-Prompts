@@ -1,7 +1,7 @@
 ---
 description: "Implement and verify missing coverage for existing requirements without changing the SRS."
 argument-hint: "Identify uncovered requirements and relevant evidence."
-version: "0.16.0"
+version: "0.16.1"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

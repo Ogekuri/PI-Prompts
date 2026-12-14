@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.1](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.1) - 2026-12-14
+### 🐛  Bug Fixes
+- sync blueprint versions and remove inline backticked placeholders [useReq] *(prompts)*
+  Add scripts/prompts_src/*.md version rule to .galias.conf and bump all 15 prompt blueprints to 0.16.0 to eliminate build_prompts drift.; Replace inline backticked %%COMMIT%% prose references with 'the commit step' and drop redundant enclosing backticks around %%GUIDELINES_FILES%%, %%SRC_PATHS%%, and %%TEST_PATH%%, regenerating src/prompts/*.md.; Strengthen validate_rendered_prompt in scripts/build_prompts.py to reject duplicate %%COMMIT%% and backticked block/path placeholders.; Derive expected prompt version dynamically from README.md and add regression unit tests in tests/test_phase2_contracts.py.
+
 ## [0.16.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0) - 2026-12-14
 ### 🐛  Bug Fixes
 - Fix version number.
@@ -352,6 +357,7 @@
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
 - \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
+- \[0.16.1\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.1
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -368,3 +374,4 @@
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0
 [0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0
+[0.16.1]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.1

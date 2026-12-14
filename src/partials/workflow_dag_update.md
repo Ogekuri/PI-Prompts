@@ -1,0 +1,6 @@
+{{STEP_NUM}}. Update `%%DOC_PATH%%/WORKFLOW.md` via targeted edits (declaration file paths only; no line numbers, ranges, or file-reference pointers)
+   - Run `git diff --name-only` and `git diff` to determine modified files/symbols under %%SRC_PATHS%%; edit ONLY impacted sections in English while preserving stable IDs (`PROC:main`, `PROC:<name>`, `THR:<proc_id>#<name>`) and canonical schema (`## Execution Units Index`, `## Execution Units`, `## Communication Edges`).
+   - Cover all OS processes (including `PROC:main`) and threads (or `"no explicit threads detected"`), internal call-trace DAGs (symbols under %%SRC_PATHS%% only; annotate external boundaries without adding them as nodes), and inter-unit Communication Edges (direction, mechanism, endpoint/channel, payload shape, declaration file paths only).
+   - Enforce define-once / reference-on-reuse: expand each internal symbol subtree at most once (at first appearance or under `Shared Internal Sub-flows`) and emit compact reuse references on subsequent calls; keep every `<single-line role>` atomic and `<= 120` chars:
+     - Expanded: ``- `symbol_name(...)`: `<single-line role <= 120 chars>` [`<defining filepath>`]`` with optional external-boundary note and ordered nested child calls.
+     - Reuse: ``- `symbol_name(...)` [`<defining filepath>`] -> see `symbol_name(...)` ``.

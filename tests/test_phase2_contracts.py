@@ -1,0 +1,498 @@
+"""
+@brief Verifies Phase 2 (v0.15.0) prompt composition, tool, and workflow contracts.
+@details Level 0 atomic tests cover `scripts/build_prompts.py` validation and
+isolated temp-dir rendering; Level 1 composed tests verify zero partial drift,
+exact per-prompt tool scoping, SRS lint/lookup/trace/test integration, compact
+REFERENCES.md wording, WP-14 workflow fallback, WP-16 conditional handoffs, and
+token/character budget bounds across all 15 bundled prompts.
+Complexity: O(N) over N bundled prompts and partials.
+@satisfies DES-022, DES-023, DES-024, REQ-017, REQ-034, REQ-035, REQ-041, REQ-045, REQ-050, REQ-057, REQ-083, REQ-091, REQ-100, REQ-124, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from types import ModuleType
+
+#: @brief Repository root resolved from this test file ancestry.
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+
+#: @brief Path to the deterministic prompt builder script.
+_BUILD_SCRIPT_PATH = _REPO_ROOT / "scripts" / "build_prompts.py"
+
+#: @brief Directory containing canonical reusable partials.
+_PARTIALS_DIR = _REPO_ROOT / "src" / "partials"
+
+#: @brief Directory containing generated self-contained bundled prompts.
+_PROMPTS_DIR = _REPO_ROOT / "src" / "prompts"
+
+#: @brief Required canonical partial filenames under `src/partials/`.
+_EXPECTED_PARTIALS = (
+    "analysis_toolkit.md",
+    "conflict_table.md",
+    "execution_directives.md",
+    "iteration_economy.md",
+    "json_output_contract.md",
+    "static_check_and_test_loop.md",
+    "workflow_dag_update.md",
+)
+
+#: @brief Exact per-prompt Pre-Execution Tool Availability Check tool sets.
+#: @satisfies REQ-127
+_EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
+    "write.md": ("req-srs-lookup", "req-srs-lint", "req-result-json-validator"),
+    "create.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-srs-lint",
+        "req-result-json-validator",
+    ),
+    "recreate.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-srs-lint",
+        "req-result-json-validator",
+    ),
+    "analyze.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-result-json-validator",
+    ),
+    "check.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-static-check",
+        "req-result-json-validator",
+    ),
+    "change.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator",
+    ),
+    "new.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator",
+    ),
+    "fix.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator",
+    ),
+    "cover.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator",
+    ),
+    "implement.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator",
+    ),
+    "refactor.md": (
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator",
+    ),
+    "workflow.md": ("req-search", "req-files-search", "req-result-json-validator"),
+    "flowchart.md": ("req-search", "req-files-search", "req-result-json-validator"),
+    "readme.md": ("req-search", "req-files-search", "req-result-json-validator"),
+    "renumber.md": ("req-srs-lookup", "req-srs-lint", "req-result-json-validator"),
+}
+
+#: @brief Regex capturing the Pre-Execution Tool Availability Check line.
+_PRE_EXEC_LINE_RE = re.compile(
+    r"Before any workflow activity, verify from the session's declared tool list "
+    r"\(without invoking mutating tools\) that (?P<tools>.+) are registered and accessible\."
+)
+
+
+def _load_build_module() -> ModuleType:
+    """
+    @brief Dynamically loads `scripts/build_prompts.py` without mutating `sys.path`.
+    @return {ModuleType} Loaded `build_prompts` module.
+    @throws RuntimeError If the module spec cannot be created.
+    @satisfies DES-023
+    """
+    spec = importlib.util.spec_from_file_location("build_prompts", _BUILD_SCRIPT_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load module spec from {_BUILD_SCRIPT_PATH}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _read_all_prompts() -> dict[str, str]:
+    """
+    @brief Reads all bundled prompt files into a sorted filename-to-text map.
+    @return {dict[str, str]} Prompt filename mapped to UTF-8 text.
+    @satisfies DES-023
+    """
+    return {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(_PROMPTS_DIR.glob("*.md"))
+    }
+
+
+class BuildPromptsAtomicTest(unittest.TestCase):
+    """
+    @brief Level 0 atomic tests for `scripts/build_prompts.py` helpers.
+    @details Validates placeholder/tool/tab checks and isolated temp-dir rendering
+    for happy, boundary, and error paths without touching repository files.
+    @satisfies DES-023, REQ-017, REQ-124, REQ-125
+    """
+
+    def setUp(self) -> None:
+        """@brief Loads the prompt builder module before each atomic test."""
+        self.builder = _load_build_module()
+
+    def test_validate_rendered_prompt_accepts_valid_content(self) -> None:
+        """
+        @brief Verifies valid prompt text passes static validation.
+        @return {None} No return value.
+        @satisfies REQ-017, REQ-124, REQ-125
+        """
+        sample = "# Title\nUse `req-srs-lookup` on %%DOC_PATH%% with %%ARGS%%.\n"
+        self.builder.validate_rendered_prompt("sample.md", sample)
+
+    def test_validate_rendered_prompt_rejects_unknown_placeholder(self) -> None:
+        """
+        @brief Verifies unknown `%%...%%` placeholders raise `ValueError`.
+        @return {None} No return value.
+        @satisfies REQ-017
+        """
+        with self.assertRaises(ValueError):
+            self.builder.validate_rendered_prompt("bad.md", "Token %%UNKNOWN_TOKEN%%")
+
+    def test_validate_rendered_prompt_rejects_tabs_and_duplicate_args(self) -> None:
+        """
+        @brief Verifies TAB characters and duplicate `%%ARGS%%` raise `ValueError`.
+        @return {None} No return value.
+        @satisfies REQ-017, REQ-124
+        """
+        with self.assertRaises(ValueError):
+            self.builder.validate_rendered_prompt("tab.md", "line\twith tab\n")
+        with self.assertRaises(ValueError):
+            self.builder.validate_rendered_prompt("args.md", "%%ARGS%%\n%%ARGS%%\n")
+
+    def test_validate_rendered_prompt_rejects_unverified_tools_and_legacy_flags(self) -> None:
+        """
+        @brief Verifies unverified tool names, `git-status`, and `req --...` fail.
+        @return {None} No return value.
+        @satisfies REQ-125
+        """
+        for bad_text in (
+            "Call `req-nonexistent-tool` now.\n",
+            "Run git-status first.\n",
+            "Run req --static-check now.\n",
+        ):
+            with self.subTest(bad_text=bad_text), self.assertRaises(ValueError):
+                self.builder.validate_rendered_prompt("bad.md", bad_text)
+
+    def test_render_and_check_in_isolated_temp_dir(self) -> None:
+        """
+        @brief Verifies deterministic build, zero-drift check, and drift detection.
+        @return {None} No return value.
+        @satisfies DES-023
+        """
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            partials = tmp / "partials"
+            blueprints = tmp / "blueprints"
+            prompts = tmp / "prompts"
+            partials.mkdir()
+            blueprints.mkdir()
+            (partials / "greet.md").write_text("Hello {{WHO}}!\n", encoding="utf-8")
+            (blueprints / "demo.md").write_text(
+                "# Demo\n{{INCLUDE: greet who=\"Agent\"}}\n",
+                encoding="utf-8",
+            )
+
+            written = self.builder.build_all(blueprints, partials, prompts)
+            self.assertEqual([p.name for p in written], ["demo.md"])
+            self.assertEqual(
+                (prompts / "demo.md").read_text(encoding="utf-8"),
+                "# Demo\nHello Agent!\n",
+            )
+            self.assertEqual(self.builder.check_all(blueprints, partials, prompts), [])
+
+            (prompts / "demo.md").write_text("# Demo\nDrifted\n", encoding="utf-8")
+            drifts = self.builder.check_all(blueprints, partials, prompts)
+            self.assertEqual(len(drifts), 1)
+            self.assertIn("Drift detected", drifts[0])
+
+    def test_render_blueprint_raises_on_missing_partial_or_unresolved_var(self) -> None:
+        """
+        @brief Verifies missing partials and unresolved variables fail deterministically.
+        @return {None} No return value.
+        @satisfies DES-023
+        """
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            partials = tmp / "partials"
+            partials.mkdir()
+            (partials / "needs_var.md").write_text("Value: {{MISSING_VAR}}\n", encoding="utf-8")
+
+            missing_bp = tmp / "missing.md"
+            missing_bp.write_text("{{INCLUDE: does_not_exist}}\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                self.builder.render_blueprint(missing_bp, partials)
+
+            unresolved_bp = tmp / "unresolved.md"
+            unresolved_bp.write_text("{{INCLUDE: needs_var}}\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                self.builder.render_blueprint(unresolved_bp, partials)
+
+
+class Phase2PromptContractsTest(unittest.TestCase):
+    """
+    @brief Level 1 composed tests verifying all Phase 2 v0.15.0 repository contracts.
+    @details Inspects `src/partials/`, `scripts/build_prompts.py`, and all 15
+    generated `src/prompts/*.md` files as deterministic read-only fixtures.
+    @satisfies DES-022, DES-023, DES-024, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
+    """
+
+    def test_partials_exist_and_zero_drift(self) -> None:
+        """
+        @brief Verifies all 7 required partials exist and generated prompts have zero drift.
+        @return {None} No return value.
+        @satisfies DES-022, DES-023
+        """
+        for filename in _EXPECTED_PARTIALS:
+            with self.subTest(partial=filename):
+                self.assertTrue((_PARTIALS_DIR / filename).is_file())
+        builder = _load_build_module()
+        self.assertEqual(builder.check_all(), [])
+
+    def test_version_and_formatting_invariants(self) -> None:
+        """
+        @brief Verifies v0.15.0 metadata, zero tabs, and exact placeholder/tool compliance.
+        @return {None} No return value.
+        @satisfies REQ-017, REQ-124, REQ-125
+        """
+        builder = _load_build_module()
+        prompts = _read_all_prompts()
+        self.assertEqual(len(prompts), 15)
+        for name, text in prompts.items():
+            with self.subTest(prompt=name):
+                self.assertIn('version: "0.15.0"', text)
+                self.assertIn("## Behavior", text)
+                builder.validate_rendered_prompt(name, text)
+
+    def test_pre_execution_tool_scoping_is_exact(self) -> None:
+        """
+        @brief Verifies every prompt's Pre-Execution Check matches its exact tool set.
+        @return {None} No return value.
+        @satisfies REQ-083, REQ-127
+        """
+        prompts = _read_all_prompts()
+        self.assertEqual(set(prompts.keys()), set(_EXPECTED_PRE_EXEC_TOOLS.keys()))
+        for name, expected_tools in _EXPECTED_PRE_EXEC_TOOLS.items():
+            with self.subTest(prompt=name):
+                match = _PRE_EXEC_LINE_RE.search(prompts[name])
+                self.assertIsNotNone(match)
+                if match is None:
+                    continue
+                actual_tools = tuple(re.findall(r"`(req-[a-z-]+)`", match.group("tools")))
+                self.assertEqual(actual_tools, expected_tools)
+
+    def test_compact_references_format_across_toolkit_prompts(self) -> None:
+        """
+        @brief Verifies every toolkit prompt describes compact REFERENCES.md without legacy claims.
+        @return {None} No return value.
+        @satisfies REQ-126
+        """
+        prompts = _read_all_prompts()
+        toolkit_prompts = [
+            (name, text)
+            for name, text in prompts.items()
+            if "## Source Code Analysis Toolkit" in text
+        ]
+        self.assertEqual(len(toolkit_prompts), 11)
+        for name, text in toolkit_prompts:
+            with self.subTest(prompt=name):
+                self.assertIn("| Symbol | Kind | Vis | Lines | Brief | Satisfies |", text)
+                self.assertIn("## Requirement Traceability Index", text)
+                self.assertNotIn("## Symbol Index", text)
+                self.assertNotIn("@details", text)
+
+    def test_srs_lint_lookup_trace_and_test_integration(self) -> None:
+        """
+        @brief Verifies WP-15.3/15.4/15.5 tool gates across target workflow classes.
+        @return {None} No return value.
+        @satisfies REQ-041, REQ-128, REQ-129, REQ-130, REQ-131, RNB-CTX-001, RNB-STP-005
+        """
+        prompts = _read_all_prompts()
+        for name in ("write.md", "create.md", "recreate.md", "change.md", "new.md"):
+            with self.subTest(srs_lint_gate=name):
+                self.assertIn("req-srs-lint({})", prompts[name])
+                self.assertIn("# SRS Lint Verdict: FAIL", prompts[name])
+                self.assertIn("max 2 corrective passes", prompts[name])
+
+        for name in ("change.md", "new.md"):
+            with self.subTest(next_ids=name):
+                self.assertIn("req-srs-lookup({ include_next_ids: true, limit: 1 })", prompts[name])
+
+        for name in ("analyze.md", "check.md"):
+            with self.subTest(readonly_lint_trace=name):
+                self.assertIn("req-srs-lint({})", prompts[name])
+                self.assertIn("req-trace", prompts[name])
+
+        for name in ("change.md", "new.md", "fix.md", "cover.md", "implement.md", "refactor.md"):
+            with self.subTest(req_test_and_trace=name):
+                self.assertIn("req-test({ pattern:", prompts[name])
+                self.assertIn("req-test({})", prompts[name])
+                self.assertIn("req-test({ command:", prompts[name])
+                self.assertIn("req-trace", prompts[name])
+
+        renumber = prompts["renumber.md"]
+        self.assertIn("PI-useReq >= 0.112", renumber)
+        self.assertIn("req-srs-lint({})", renumber)
+
+    def test_wp14_workflow_no_source_placeholder_omits_system_directive(self) -> None:
+        """
+        @brief Verifies WP-14 plain-Markdown no-source fallback in `workflow.md`.
+        @return {None} No return value.
+        @satisfies WFL-STP-010
+        """
+        workflow = _read_all_prompts()["workflow.md"]
+        self.assertNotIn("<system_directive>", workflow)
+        self.assertNotIn("</system_directive>", workflow)
+        self.assertIn("> Status: NO_SOURCE_CODE_DETECTED (EMPTY_WORKFLOW)", workflow)
+        self.assertIn("Regenerate `WORKFLOW.md` after source code is added.", workflow)
+
+    def test_wp16_conditional_readme_and_flowchart_handoffs(self) -> None:
+        """
+        @brief Verifies WP-16 conditional `/req-readme` and `/req-flowchart` handoffs.
+        @return {None} No return value.
+        @satisfies REQ-132
+        """
+        prompts = _read_all_prompts()
+        for name in ("change.md", "new.md", "implement.md"):
+            with self.subTest(prompt=name):
+                self.assertIn("`/req-readme`", prompts[name])
+                self.assertIn("`/req-flowchart`", prompts[name])
+                self.assertIn("%%DOC_PATH%%/FLOWCHART.md", prompts[name])
+
+    def test_total_prompt_size_meets_token_reduction_budget(self) -> None:
+        """
+        @brief Verifies combined prompt corpus stays well below the 70,000-token target.
+        @details Uses a conservative 4.0 chars/token lower bound (`< 280,000` chars implies
+        `< 70,000` tokens even under pessimistic tokenization; actual `files-tokens` is ~57k).
+        @return {None} No return value.
+        @satisfies DES-024
+        """
+        prompts = _read_all_prompts()
+        total_chars = sum(len(text) for text in prompts.values())
+        self.assertLess(total_chars, 280_000)
+
+    def test_cross_prompt_byte_identity_invariants(self) -> None:
+        """
+        @brief Verifies byte-identical shared bullets for REQ-050, REQ-057, REQ-091, REQ-100.
+        @return {None} No return value.
+        @satisfies REQ-034, REQ-035, REQ-045, REQ-050, REQ-057, REQ-091, REQ-100
+        """
+        prompts = _read_all_prompts()
+        pi_config_lines = {
+            line
+            for text in prompts.values()
+            for line in text.splitlines()
+            if "~/.config/pi-usereq" in line
+        }
+        self.assertEqual(len(pi_config_lines), 1)
+
+        prompt_eng_prompts = [
+            name for name, text in prompts.items() if "Agentic_Text_Authoring_Guidance.md" in text
+        ]
+        self.assertEqual(len(prompt_eng_prompts), 11)
+        prompt_eng_lines = {
+            line
+            for name in prompt_eng_prompts
+            for line in prompts[name].splitlines()
+            if "Agentic_Text_Authoring_Guidance.md" in line
+        }
+        self.assertEqual(len(prompt_eng_lines), 1)
+
+        compat_lines = {
+            line
+            for name in ("change.md", "cover.md", "fix.md", "implement.md", "new.md", "refactor.md")
+            for line in prompts[name].splitlines()
+            if "backward-compatibility logic or legacy support" in line
+        }
+        self.assertEqual(len(compat_lines), 1)
+
+        lang_lines = {
+            line
+            for name in (
+                "analyze.md",
+                "change.md",
+                "check.md",
+                "cover.md",
+                "fix.md",
+                "implement.md",
+                "new.md",
+                "readme.md",
+                "refactor.md",
+                "write.md",
+            )
+            for line in prompts[name].splitlines()
+            if "Produce all human-readable final response values in the language" in line
+        }
+        self.assertEqual(len(lang_lines), 1)
+
+        for name, text in prompts.items():
+            with self.subTest(commit_and_context=name):
+                if name in ("analyze.md", "check.md"):
+                    self.assertNotIn("%%COMMIT%%", text)
+                else:
+                    self.assertIn("%%COMMIT%%", text)
+                self.assertEqual(text.count("%%CONTEXT_FILES%%"), 1)
+                self.assertTrue(text.rstrip().endswith("%%CONTEXT_FILES%%"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,14 +1,17 @@
 ---
 title: "Prompts Project Requirements"
 description: Software requirements specification
-version: "0.10.0"
-date: "2026-12-13"
+version: "0.11.0"
+date: "2026-12-14"
 author: "req-change"
 scope:
   paths:
     - "src/prompts/**/*.md"
+    - "src/partials/**/*.md"
     - "src/templates/**/*.md"
     - "src/instructions/**/*.md"
+    - "scripts/build_prompts.py"
+    - "scripts/prompts_src/**/*.md"
     - ".github/workflows/*.yml"
   excludes:
     - ".git/**"
@@ -87,6 +90,9 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 | Template | `src/templates/Requirements_Template.md` | Mandatory SRS authoring guideline. |
 | Instruction | `src/instructions/git_commit.md` | Reusable commit-workflow block injected via `%%COMMIT%%`. |
 | Instruction | `src/instructions/git_read-only.md` | Reusable git read-only restriction block for read-only prompts. |
+| Partial | `src/partials/*.md` | Canonical shared Markdown partial blocks composed into bundled prompts. |
+| Blueprint | `scripts/prompts_src/*.md` | Prompt composition blueprints referencing `src/partials/*.md` directives. |
+| Script | `scripts/build_prompts.py` | Deterministic build and drift-verification script generating `src/prompts/*.md`. |
 | Automation | `.github/workflows/release-markdown.yml` | Tag-triggered release automation executing on Node24-or-later runners. |
 
 > Note: `src/prompts/references.md` was removed in this revision; `REFERENCES.md` generation is now performed by the `req-references` tool.
@@ -94,7 +100,7 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 ## 3. Requirements
 
 ### 3.1 Design and Implementation
-- **DES-001**: MUST organize artifacts into dedicated prompt, template, and instruction directories with explicit responsibilities.
+- **DES-001**: MUST organize artifacts into dedicated prompt, partial, template, and instruction directories with explicit responsibilities.
 - **DES-002**: MUST standardize repeated operational instructions, including the commit workflow and completion or error messages, using identical wording across prompts and forbidding bell-control output suffixes, except prompt-name specialization.
 - **DES-003**: MUST implement text-first interaction semantics and MUST NOT require GUI-specific behavior.
 - **DES-004**: MUST preserve reusable keyword tokens exactly so installation-time substitution remains valid.
@@ -115,10 +121,16 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 - **DES-019**: MUST unify the Markdown Doxygen-exemption rules in `Document_Source_Code_in_Doxygen_Style.md` into one canonical section and scope the guide strictly to source-code documentation.
 - **DES-020**: MUST align `Requirements_Template.md` examples to RFC 2119 single-sentence syntax, name `/req-renumber` as the sole renumbering workflow, permit depth-3 subsystem subsections, and forbid manual `Evidence Matrix` sections.
 - **DES-021**: MUST align `HDT_Test_Authoring_Guide.md` with direct-edit agentic JSON workflows by removing Section 12 copy/paste templates, permitting isolated `/tmp` directories for CLI/git tests, and preserving existing test layouts.
+- **DES-022**: MUST maintain shared prompt sections under `src/partials/` (`iteration_economy.md`, `analysis_toolkit.md`, `json_output_contract.md`, `execution_directives.md`, `workflow_dag_update.md`, `conflict_table.md`, `static_check_and_test_loop.md`).
+- **DES-023**: MUST provide `scripts/build_prompts.py` to deterministically build and verify self-contained `src/prompts/*.md` files from `src/partials/` and `scripts/prompts_src/` with zero drift.
+- **DES-024**: MUST eliminate redundant wording across `Absolute Rules`, `Execution Protocol`, `Source Code Analysis Toolkit`, and `Steps` so all 15 bundled prompts total fewer than 70,000 tokens without losing normative constraints.
 
 Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 
 ```text
+├── scripts/
+│   ├── build_prompts.py
+│   └── prompts_src/
 └── src/
     ├── templates/
     │   ├── Agentic_Text_Authoring_Guidance.md
@@ -128,6 +140,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
     ├── instructions/
     │   ├── git_commit.md
     │   └── git_read-only.md
+    ├── partials/
+    │   ├── analysis_toolkit.md
+    │   ├── conflict_table.md
+    │   ├── execution_directives.md
+    │   ├── iteration_economy.md
+    │   ├── json_output_contract.md
+    │   ├── static_check_and_test_loop.md
+    │   └── workflow_dag_update.md
     └── prompts/
         ├── analyze.md
         ├── change.md
@@ -165,18 +185,15 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-016**: MUST define `flowchart.md` to generate `FLOWCHART.md` as a Mermaid flowchart of primary program flow from source-code evidence only.
 - **REQ-017**: MUST validate placeholder tokens by allowing only `%%ARGS%%`, `%%COMMIT%%`, `%%CONTEXT_FILES%%`, `%%DOC_PATH%%`, `%%GUIDELINES_FILES%%`, `%%PIUSEREQVERSION%%`, `%%PROMPT%%`, `%%SRC_PATHS%%`, `%%TEMPLATE_PATH%%`, and `%%TEST_PATH%%`, except artifacts that intentionally contain no placeholder tokens.
 - **REQ-018**: MUST NOT contain typo and grammar errors, except fenced code blocks, inline-code spans, literal error strings, placeholders, and command snippets.
-- **REQ-019**: MUST enforce canonical phrasing for shared operational instructions across prompts using built-in tools (`req-static-check`, `req-references`, `req-search`, `req-files-search`) and `%%COMMIT%%` injection, allowing workflow-name specialization only.
+- **REQ-019**: MUST enforce canonical phrasing for shared operational instructions across prompts using built-in tools (`req-static-check`, `req-references`, `req-search`, `req-files-search`, `req-srs-lookup`, `req-trace`, `req-srs-lint`, `req-test`) and `%%COMMIT%%` injection, allowing workflow-name specialization only.
 - **REQ-020**: MUST require prompt instructions that generate shell commands to emit only linear commands compatible with restrictive filtering systems.
-- **REQ-021**: MUST optimize prompts/templates for parser efficiency and token economy, except mandatory compliance blocks (`Professional Personas`, `Iteration and Context Economy`, `Execution Protocol`, `Execution Directives`, `Steps`) that are retained verbatim.
+- **REQ-021**: MUST optimize prompts and templates for parser efficiency and token economy while preserving all normative constraints, required section headings, and canonical contract clauses.
 - **REQ-022**: MUST optimize prompts/templates for LLM-agent execution and MUST require `## Professional Personas` to include `Prompt Engineer and LLM Optimization Specialist` in prompts permitted to create, review, or update LLM-consumed instructions.
 - **REQ-023**: MUST use identical canonical instruction phrasing for identical actions across prompts, outside explicitly prompt-specific specializations, except where explicitly allowed below.
   - Workflow identity literals MAY vary where required to bind the emitting prompt (`/req-<name>`, commit-type prefix, workflow-specific title/scope text, and step labels tied to workflow intent).
   - Workflow-scoped failure or warning strings MAY vary only in workflow-name specialization while preserving the same control action pattern (`OUTPUT exactly "<STRING>"`, then terminate or report the warning in JSON as explicitly defined).
   - Numeric bounds and scoped nouns MAY vary when they encode workflow-specific semantics (for example step-count cardinality and requirement-type nouns), while shared operational commands MUST remain byte-identical.
-- **REQ-024**: MUST avoid instructions that cause unnecessary token-heavy content, except where explicitly allowed below.
-  - Mandatory compliance blocks MAY remain verbose when retained verbatim by policy (`Professional Personas`, `Iteration and Context Economy`, `Execution Protocol`, `Execution Directives`, and `Steps`).
-  - Canonical executable literals MAY remain fully expanded where determinism depends on exact text (shell commands, fixed report schema, fixed error strings, and WORKFLOW.md schema contracts).
-  - High-detail enumerations MAY be used only when they constrain behavior and reduce ambiguity (supported tag sets, allowed temp/cache paths, and explicit termination-condition matrices).
+- **REQ-024**: MUST avoid instructions that cause unnecessary token-heavy content while retaining canonical executable literals, exact error strings, schema contracts, and mandatory normative constraints.
 - **REQ-025**: MUST reject unauthorized chain-interrupt instructions except at explicitly defined interruption points that emit exact diagnostic strings in JSON and terminate or report the warning in JSON.
 - **REQ-026**: MUST reject new hallucination-risk instructions, except where explicitly allowed below.
   - Evidence-first high-recall directives MAY remain when uncertainty is explicitly downgraded to candidates and never asserted as complete without file-backed proof.
@@ -196,7 +213,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-038**: MUST keep the `## Context Files` section description prose free of references to the `%%CONTEXT_FILES%%` token, the prompt-host runtime, and the CLI substitution mechanism.
 - **REQ-039**: MUST NOT place the `%%CONTEXT_FILES%%` placeholder in any section of a bundled prompt other than its terminal `## Context Files` section.
 - **REQ-040**: MUST phrase prompt instructions that refer to injected context as files injected under the `## Context Files` section.
-- **REQ-041**: MUST record in each Verification Delta of `change.md`, `cover.md`, `fix.md`, `implement.md`, `new.md`, and `refactor.md` the exact executed unit-test command with total, passed, and failed counts and failing-test names, or the N/A reason.
+- **REQ-041**: MUST record in each Verification Delta of `change.md`, `cover.md`, `fix.md`, `implement.md`, `new.md`, and `refactor.md` the `req-test` verdict (`PASS`/`FAIL`/`TIMEOUT`), executed command, and failed test counts/names, or the N/A reason.
 - **REQ-042**: MUST terminate `change.md`, `cover.md`, `fix.md`, `implement.md`, `new.md`, and `refactor.md` with an exact workflow-specialized error string in the JSON outcome when executed unit tests still fail after the second fix attempt.
 - **REQ-043**: MUST require `summary` to summarize the entire final response in at most 1010 Unicode characters.
 - **REQ-044**: MUST require every final response to be one JSON object without surrounding text or fences.
@@ -229,10 +246,10 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-077**: MUST require every bundled prompt's final JSON contract to execute `req-result-json-validator` on the complete final JSON object before emitting the final response.
 - **REQ-078**: MUST cap `req-result-json-validator` correction retries at 3 attempts, forbidding emission without validation and terminating with the best valid `result` set to `error` JSON and blocker diagnostics on persistent failure.
 - **REQ-079**: MUST inform the agent in every bundled prompt that `req-result-json-validator` validates only the final structured result JSON and is not a validator for generic JSON artifacts.
-- **REQ-080**: MUST refer to pi-usereq global tools used in bundled prompts by their canonical names: `req-references`, `req-search`, and `req-static-check`.
+- **REQ-080**: MUST refer to pi-usereq global tools used in bundled prompts by their canonical names: `req-references`, `req-search`, `req-static-check`, `req-srs-lookup`, `req-trace`, `req-srs-lint`, and `req-test`.
 - **REQ-081**: MUST refer to the pi-usereq file-scoped tool used in bundled prompts by its canonical name `req-files-search`.
 - **REQ-082**: MUST refer to the pi-usereq result validator in bundled prompts by its canonical name `req-result-json-validator`.
-- **REQ-083**: MUST include in every bundled prompt a mandatory pre-execution directive verifying from declared session tools (without invoking mutating tools) only the tools required by that workflow class.
+- **REQ-083**: MUST include in every bundled prompt a mandatory pre-execution directive verifying from declared session tools (without invoking mutating tools) only the exact workflow-scoped required tool set.
 - **REQ-084**: MUST require that directive to terminate the workflow with the exact diagnostic `ERROR: Required tools are not registered or accessible!` in `outcome` and `result` set to `error` when any required tool is not correctly registered or accessible.
 - **REQ-085**: MUST keep that directive template canonical (varying only in the prompt-required tool set) and MUST place it as the first CRITICAL bullet of `## Execution Directives`.
 - **REQ-086**: MUST require canonical commit-message generation to avoid unnecessary carriage returns or line feeds, including fixed-width paragraph alignment.
@@ -274,6 +291,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-122**: MUST standardize repository write-boundary prose to `active repository directory` and toolchain guidance to prefer `uv`, fall back to `.venv`, and use project-standard commands across bundled prompts.
 - **REQ-123**: MUST enforce define-once DAG call-trace expansion with compact reuse references and single-line role descriptions at most 120 characters across `WORKFLOW.md` generation and update steps.
 - **REQ-124**: MUST eliminate stray tab characters, theatrical hyperbole, misplaced copy-pasted rules, and unverified task-list tool assumptions across all bundled prompts.
+- **REQ-125**: MUST restrict every tool name referenced in bundled prompts to the verified pi-usereq tool whitelist and MUST set every bundled prompt front-matter `version` to `"0.15.0"`.
+- **REQ-126**: MUST describe `%%DOC_PATH%%/REFERENCES.md` in `Source Code Analysis Toolkit` as compact per-file symbol tables (`Symbol | Kind | Vis | Lines | Brief | Satisfies`) without `@details` or `## Symbol Index`, ending with `## Requirement Traceability Index`.
+- **REQ-127**: MUST enforce exact per-prompt Pre-Execution Tool Availability Check lists matching each workflow's actually invoked pi-usereq tools across all 15 bundled prompts.
+- **REQ-128**: MUST run `req-srs-lint` immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md` in `write.md`, `create.md`, `recreate.md`, `change.md`, and `new.md`, allowing at most 2 corrective passes before aborting with `result` set to `error`.
+- **REQ-129**: MUST invoke `req-srs-lookup` with `include_next_ids: true` before assigning new requirement IDs in `change.md` and `new.md`.
+- **REQ-130**: MUST use `req-test` as the primary unit-test runner in `change.md`, `new.md`, `fix.md`, `cover.md`, `implement.md`, and `refactor.md`, falling back to `bash` only when inapplicable with justification in `verification_delta`.
+- **REQ-131**: MUST use `req-trace` to inspect requirement coverage, uncovered IDs, orphan `@satisfies` tags, and diff-impacted requirements in `analyze.md`, `check.md`, `change.md`, `new.md`, `fix.md`, `cover.md`, `implement.md`, and `refactor.md`.
+- **REQ-132**: MUST instruct `change.md`, `new.md`, and `implement.md` in Present results to emit `/req-readme` in `next_commands` when user-visible interfaces change and `/req-flowchart` when `FLOWCHART.md` exists and primary execution flows change.
 
 ### 3.3 Analyze Prompt
 - **ANZ-CTX-001**: MUST define the `## Purpose` section to instruct evidence-backed reasoning grounded in the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), runtime model (`%%DOC_PATH%%/WORKFLOW.md`), references (`%%DOC_PATH%%/REFERENCES.md`), and implementation, enabling downstream LLM Agents to select the correct follow-up workflow.
@@ -281,7 +306,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **ANZ-CTX-003**: MUST define the `## Professional Personas` section to instruct: Act as a Senior System Engineer when analyzing source code and directory structures; Act as a Business Analyst when cross-referencing code findings with `%%DOC_PATH%%/REQUIREMENTS.md`; Act as a Technical Writer when producing the final analysis report; Act as a QA Auditor when reporting facts, requiring concrete evidence (file paths, line numbers) for every finding; Act as an Expert Debugger when you identify a failure symptom with concrete evidence, only explaining the root cause.
 - **ANZ-CTX-004**: MUST define the `## Behavior` section to instruct: Only analyze the code and present the results; make no changes; Do NOT create or modify tests; Report facts with file paths and line numbers or short code excerpts; Allowed git commands (read-only only): `git status`, `git diff`, `git ls-files`, `git grep`, `git rev-parse`, `git branch --show-current`; Do NOT run any other git commands; Use filesystem/shell tools read-only (eg, `cat`, `sed -n`, `head`, `tail`, `rg`, `less`); Do NOT use in-place editing flags (eg, `-i`, `perl -pi`).
 - **ANZ-STP-001**: MUST NOT embed a required-doc presence check step in `analyze.md` because doc validation is externalized outside the prompt.
-- **ANZ-STP-002**: MUST define the analysis step to analyze the [User Request](#users-request).
+- **ANZ-STP-002**: MUST define the analysis step to run read-only `req-srs-lint` and `req-trace` before source reads and analyze the [User Request](#users-request).
 - **ANZ-STP-003**: MUST define the follow-up-dispatch step positioned between the analysis step and the present-results step in `analyze.md`.
 - **ANZ-STP-004**: MUST define mutually exclusive priority-ordered follow-up branches for `/req-fix`, `/req-new`, `/req-change`, `/req-cover`, `/req-implement`, `/req-refactor`, and doc-only workflows (`/req-readme`, `/req-workflow`, `/req-flowchart`, `/req-recreate`, `/req-renumber`).
 - **ANZ-STP-005**: MUST include each triggered follow-up command and actionable prompt text in `next_commands`.
@@ -296,14 +321,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **CHG-STP-001**: MUST NOT embed a GIT-status check step in `change.md` because repository validation is externalized outside the prompt.
 - **CHG-STP-002**: MUST NOT embed a required-doc presence check step in `change.md` because doc validation is externalized outside the prompt.
 - **CHG-STP-003**: MUST NOT embed a worktree generation and isolation step in `change.md` because worktree routing is externalized outside the prompt.
-- **CHG-STP-004**: MUST define the requirement-delta step to check migration/compatibility prerequisites before disk writes, consult `%%TEMPLATE_PATH%%/Requirements_Template.md`, and apply the Requirement Delta to `%%DOC_PATH%%/REQUIREMENTS.md`.
+- **CHG-STP-004**: MUST define the requirement-delta step to check prerequisites, query `req-srs-lookup` for next IDs, apply edits to `%%DOC_PATH%%/REQUIREMENTS.md`, and pass `req-srs-lint` within 2 corrective passes.
 - **CHG-STP-005**: MUST define the implementation step to generate the Design Delta and implement the Implementation Delta (including new/updated tests aligned to Requirement Delta) according to the Requirement Delta.
-- **CHG-STP-006**: MUST define the verification step to run Impact-Scoped Verification Audit (Full-SRS only if explicitly requested), `req-static-check`, unit tests (updating pre-change assertions only when superseded by Requirement Delta), and bounded bug fixes.
+- **CHG-STP-006**: MUST define the verification step to run `req-trace`-assisted Impact-Scoped Verification Audit, `req-static-check`, `req-test` suites (updating pre-change assertions only when superseded by Requirement Delta), and bounded bug fixes.
 - **CHG-STP-007**: MUST define the WORKFLOW-update step to update `%%DOC_PATH%%/WORKFLOW.md` via targeted edits using define-once DAG call-traces, role text at most 120 characters, and declaration file paths only.
 - **CHG-STP-008**: MUST define the REFERENCES-update step to create/update `%%DOC_PATH%%/REFERENCES.md` with the `req-references` tool.
 - **CHG-STP-009**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 - **CHG-STP-010**: MUST NOT embed a merge-conflict management step in `change.md` because merge handling is externalized outside the prompt.
-- **CHG-STP-011**: MUST define the present-results step to present human-readable results in the required JSON object.
+- **CHG-STP-011**: MUST define the present-results step to emit the required JSON object including conditional `/req-readme` and `/req-flowchart` handoffs per REQ-132.
 
 ### 3.5 Check Prompt
 - **CHK-CTX-001**: MUST define `## Purpose` to provide an evidence-backed Full-SRS compliance audit via static analysis and requirement mapping, enabling downstream LLM Agents to determine whether coverage work is required.
@@ -311,7 +336,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **CHK-CTX-003**: MUST define the `## Professional Personas` section to instruct: Act as a Senior System Engineer when analyzing source code and directory structures; Act as a Business Analyst when cross-referencing code findings with `%%DOC_PATH%%/REQUIREMENTS.md`; Act as a Technical Writer when producing the final analysis report; Act as a QA Auditor when reporting facts, requiring concrete evidence for every finding.
 - **CHK-CTX-004**: MUST define the `## Behavior` section to instruct: Only analyze the code and static-analysis execution results and present the results; make no changes; Do NOT create or modify tests; Report facts with file paths and line numbers or short code excerpts.
 - **CHK-STP-001**: MUST NOT embed a required-doc presence check step in `check.md` because doc validation is externalized outside the prompt.
-- **CHK-STP-002**: MUST define the coverage step to run `req-static-check`, audit all requirements, emit `result: ok` with `next_commands: []` when all pass cleanly, or generate Implementation Delta with `/req-cover` or `/req-fix` handoff on FAIL.
+- **CHK-STP-002**: MUST define the coverage step to run read-only `req-srs-lint`, `req-trace`, and `req-static-check`, audit all requirements, emit `result: ok` cleanly or hand off `/req-cover`/`/req-fix` on FAIL.
 - **CHK-STP-003**: MUST define the present-results step to present human-readable results in the required JSON object.
 
 ### 3.6 Cover Prompt
@@ -323,7 +348,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **COV-STP-002**: MUST NOT embed a required-doc presence check step in `cover.md` because doc validation is externalized outside the prompt.
 - **COV-STP-003**: MUST NOT embed a worktree generation and isolation step in `cover.md` because worktree routing is externalized outside the prompt.
 - **COV-STP-004**: MUST define the coverage step to check requirements coverage, generate the Design Delta, and implement the Implementation Delta to cover uncovered requirements.
-- **COV-STP-005**: MUST define the verification step to audit previously FAIL requirements, run `req-static-check` and unit tests (forbidding regression-masking edits to unrelated tests), and apply bounded bug fixes before gating completion.
+- **COV-STP-005**: MUST define the verification step to run `req-trace`-assisted verification of previously FAIL requirements, `req-static-check`, `req-test` suites, and bounded bug fixes before gating completion.
 - **COV-STP-006**: MUST define the WORKFLOW-update step to update `%%DOC_PATH%%/WORKFLOW.md` via targeted edits using define-once DAG call-traces, role text at most 120 characters, and declaration file paths only.
 - **COV-STP-007**: MUST define the REFERENCES-update step to create/update `%%DOC_PATH%%/REFERENCES.md` with the `req-references` tool.
 - **COV-STP-008**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
@@ -336,7 +361,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **CRT-CTX-003**: MUST define the `## Professional Personas` section to instruct: Act as a Senior Technical Requirements Engineer when analyzing source code to infer behavior; Act as a Technical Writer when structuring the SRS document using RFC 2119 keywords exclusively and a max depth of 3 levels; Act as a Business Analyst when verifying the True State, including limitations or bugs.
 - **CRT-CTX-004**: MUST define the `## Behavior` section to instruct: Write the document in English; Do not perform unrelated edits; Use filesystem/shell tools to read project files and to write/update only `%%DOC_PATH%%/REQUIREMENTS.md`; Prefer read-only commands for analysis.
 - **CRT-STP-001**: MUST define the generate step to produce the Software Requirements Specification from source evidence following `%%TEMPLATE_PATH%%/Requirements_Template.md`.
-- **CRT-STP-002**: MUST define the validate step to verify the SRS against actual code behavior (True State), allowing one corrective pass and blocking commit with `result: error` if any FAIL persists.
+- **CRT-STP-002**: MUST define the validate step to run `req-srs-lint` (max 2 corrective passes) and verify the SRS against actual code behavior (True State), blocking commit with `result: error` if any FAIL persists.
 - **CRT-STP-003**: MUST define the present-results step to present human-readable results in the required JSON object.
 - **CRT-STP-004**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 
@@ -349,7 +374,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **FIX-STP-002**: MUST NOT embed a required-doc presence check step in `fix.md` because doc validation is externalized outside the prompt.
 - **FIX-STP-003**: MUST NOT embed a worktree generation and isolation step in `fix.md` because worktree routing is externalized outside the prompt.
 - **FIX-STP-004**: MUST define the fix step to read requirements, analyze defect evidence, and when relevant unit-test suites exist create one failing reproducer unit test before designing and implementing the smallest safe fix.
-- **FIX-STP-005**: MUST define the verification step to run Impact-Scoped Verification Audit (Full-SRS only if explicitly requested), `req-static-check`, unit tests with reproducer confirmation, and bounded bug fixes before gating completion.
+- **FIX-STP-005**: MUST define the verification step to run `req-trace`-assisted Impact-Scoped Verification Audit, `req-static-check`, `req-test` suites with reproducer confirmation, and bounded bug fixes before gating completion.
 - **FIX-STP-006**: MUST define the WORKFLOW-update step to update `%%DOC_PATH%%/WORKFLOW.md` via targeted edits using define-once DAG call-traces, role text at most 120 characters, and declaration file paths only.
 - **FIX-STP-007**: MUST define the REFERENCES-update step to create/update `%%DOC_PATH%%/REFERENCES.md` with the `req-references` tool.
 - **FIX-STP-008**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
@@ -368,13 +393,13 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **IMP-STP-001**: MUST NOT embed a GIT-status check step in `implement.md` because repository validation is externalized outside the prompt.
 - **IMP-STP-002**: MUST NOT embed a worktree generation and isolation step in `implement.md` because worktree routing is externalized outside the prompt.
 - **IMP-STP-003**: MUST define the implementation step to read requirements, generate the Design Delta, and implement the Implementation Delta to cover all requirements.
-- **IMP-STP-004**: MUST define the verification step to perform Full-SRS audit, run `req-static-check` and unit tests (forbidding regression-masking edits to unrelated tests), and apply bounded bug fixes before gating completion.
+- **IMP-STP-004**: MUST define the verification step to run `req-trace`-assisted Full-SRS audit, `req-static-check`, `req-test` suites (forbidding regression-masking edits to unrelated tests), and bounded bug fixes before gating completion.
 - **IMP-STP-005**: MUST define the static-analysis step to build the runtime model from %%SRC_PATHS%%.
 - **IMP-STP-006**: MUST define the WORKFLOW step to generate `%%DOC_PATH%%/WORKFLOW.md` using define-once DAG call-traces, role text at most 120 characters, declaration file paths only, and no broken section references.
 - **IMP-STP-007**: MUST define the REFERENCES-update step to create/update `%%DOC_PATH%%/REFERENCES.md` with the `req-references` tool.
 - **IMP-STP-008**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 - **IMP-STP-009**: MUST NOT embed a merge-conflict management step in `implement.md` because merge handling is externalized outside the prompt.
-- **IMP-STP-010**: MUST define the present-results step to present human-readable results in the required JSON object.
+- **IMP-STP-010**: MUST define the present-results step to emit the required JSON object including conditional `/req-readme` and `/req-flowchart` handoffs per REQ-132.
 
 ### 3.10 New Prompt
 - **NEW-CTX-001**: MUST define `new.md` purpose to extend the SRS with new requirements before implementing and verifying changes traced to requirement IDs.
@@ -384,14 +409,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **NEW-STP-001**: MUST NOT embed a GIT-status check step in `new.md` because repository validation is externalized outside the prompt.
 - **NEW-STP-002**: MUST NOT embed a required-doc presence check step in `new.md` because doc validation is externalized outside the prompt.
 - **NEW-STP-003**: MUST NOT embed a worktree generation and isolation step in `new.md` because worktree routing is externalized outside the prompt.
-- **NEW-STP-004**: MUST define the requirement-delta step to generate and apply the Requirement Delta to cover new requirements.
+- **NEW-STP-004**: MUST define the requirement-delta step to query `req-srs-lookup` for next IDs, append additive requirements, and pass `req-srs-lint` within 2 corrective passes.
 - **NEW-STP-005**: MUST define the implementation step to generate the Design Delta and implement the Implementation Delta according to the Requirement Delta.
-- **NEW-STP-006**: MUST define the verification step to run Impact-Scoped Verification Audit (Full-SRS only if explicitly requested), `req-static-check`, unit tests (allowing new tests for new requirements), and bounded bug fixes before gating completion.
+- **NEW-STP-006**: MUST define the verification step to run `req-trace`-assisted Impact-Scoped Verification Audit, `req-static-check`, `req-test` suites (allowing new tests for new requirements), and bounded bug fixes before gating completion.
 - **NEW-STP-007**: MUST define the WORKFLOW-update step to update `%%DOC_PATH%%/WORKFLOW.md` via targeted edits using define-once DAG call-traces, role text at most 120 characters, and declaration file paths only.
 - **NEW-STP-008**: MUST define the REFERENCES-update step to create/update `%%DOC_PATH%%/REFERENCES.md` with the `req-references` tool.
 - **NEW-STP-009**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 - **NEW-STP-010**: MUST NOT embed a merge-conflict management step in `new.md` because merge handling is externalized outside the prompt.
-- **NEW-STP-011**: MUST define the present-results step to present human-readable results in the required JSON object.
+- **NEW-STP-011**: MUST define the present-results step to emit the required JSON object including conditional `/req-readme` and `/req-flowchart` handoffs per REQ-132.
 
 ### 3.11 ReCreate Prompt
 - **RCR-CTX-001**: MUST define `## Purpose` to rebuild and reorganize `%%DOC_PATH%%/REQUIREMENTS.md` from evidence while preserving existing requirement IDs, enabling downstream LLM Agents to rely on clean structure and stable traceability.
@@ -402,7 +427,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **RCR-STP-002**: MUST NOT embed a required-doc presence check step in `recreate.md` because doc validation is externalized outside the prompt.
 - **RCR-STP-003**: MUST NOT embed a worktree generation and isolation step in `recreate.md` because worktree routing is externalized outside the prompt.
 - **RCR-STP-004**: MUST define the generate step to produce the SRS from source evidence following `%%TEMPLATE_PATH%%/Requirements_Template.md`, rewriting language constraints to English only for requirements referring to the SRS document itself.
-- **RCR-STP-005**: MUST define the validate step to verify the SRS against actual code behavior (True State), allowing one corrective pass and blocking commit with `result: error` if any FAIL persists.
+- **RCR-STP-005**: MUST define the validate step to run `req-srs-lint` (max 2 corrective passes) and verify the SRS against actual code behavior (True State), blocking commit with `result: error` if any FAIL persists.
 - **RCR-STP-006**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 - **RCR-STP-007**: MUST NOT embed a merge-conflict management step in `recreate.md` because merge handling is externalized outside the prompt.
 - **RCR-STP-008**: MUST define the present-results step to present human-readable results in the required JSON object.
@@ -416,7 +441,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **RFR-STP-002**: MUST NOT embed a required-doc presence check step in `refactor.md` because doc validation is externalized outside the prompt.
 - **RFR-STP-003**: MUST NOT embed a worktree generation and isolation step in `refactor.md` because worktree routing is externalized outside the prompt.
 - **RFR-STP-004**: MUST define the refactor step to generate the Design Delta and implement the Implementation Delta to implement the refactor.
-- **RFR-STP-005**: MUST define the verification step to run Impact-Scoped Verification Audit (Full-SRS only if explicitly requested), `req-static-check`, unit tests (updating tests only if coupled to refactored private internals or objectively defective), and bounded bug fixes.
+- **RFR-STP-005**: MUST define the verification step to run `req-trace`-assisted Impact-Scoped Verification Audit, `req-static-check`, `req-test` suites (updating tests only if coupled to refactored private internals or objectively defective), and bounded bug fixes.
 - **RFR-STP-006**: MUST define the WORKFLOW-update step to update `%%DOC_PATH%%/WORKFLOW.md` via targeted edits using define-once DAG call-traces, role text at most 120 characters, and declaration file paths only.
 - **RFR-STP-007**: MUST define the REFERENCES-update step to create/update `%%DOC_PATH%%/REFERENCES.md` with the `req-references` tool.
 - **RFR-STP-008**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
@@ -436,7 +461,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REF-STP-006**: MUST NOT embed a present-results step in a removed `references.md` prompt.
 
 ### 3.14 Renumber Prompt
-- **RNB-CTX-001**: MUST define `## Purpose` to deterministically renumber requirement IDs in `%%DOC_PATH%%/REQUIREMENTS.md` per prefix while preserving text and order, enabling downstream LLM Agents to rely on sequential identifiers.
+- **RNB-CTX-001**: MUST define `## Purpose` and `usage` of `renumber.md` to deterministically renumber requirement IDs per prefix while noting that `PI-useReq >= 0.112` executes `/req-renumber` deterministically without an agent.
 - **RNB-CTX-002**: MUST define the `## Scope` section to instruct: In scope: renumbering requirement identifiers in `%%DOC_PATH%%/REQUIREMENTS.md` in document order and updating internal cross-references to those identifiers, without modifying any requirement text, headings, or ordering; Out of scope: any changes to source code, tests, `%%DOC_PATH%%/WORKFLOW.md`, or `%%DOC_PATH%%/REFERENCES.md`.
 - **RNB-CTX-003**: MUST define `## Professional Personas` with Senior Technical Requirements Engineer, Technical Writer, QA Auditor verifying deterministic renumbering invariants, and Expert GitOps Engineer roles.
 - **RNB-CTX-004**: MUST define the `## Behavior` section to instruct: Write the document in English; Do not perform unrelated edits; Do NOT change any requirement content or document structure; only change requirement IDs and requirement-ID cross-references; Use filesystem/shell tools to read project files and to write/update only `%%DOC_PATH%%/REQUIREMENTS.md`.
@@ -444,7 +469,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **RNB-STP-002**: MUST NOT embed a required-doc presence check step in `renumber.md` because doc validation is externalized outside the prompt.
 - **RNB-STP-003**: MUST NOT embed a worktree generation and isolation step in `renumber.md` because worktree routing is externalized outside the prompt.
 - **RNB-STP-004**: MUST define the renumber step to preserve every distinct prefix (renumbering progressively per prefix with min 3-digit width) and abort without overwriting or committing on dangling internal cross-references.
-- **RNB-STP-005**: MUST define the validate step to check mechanical renumbering invariants (ID/reference-only diff, per-prefix uniqueness/progressiveness, zero dangling references) with one retry and pre-commit `result: error` gate.
+- **RNB-STP-005**: MUST define the validate step to run `req-srs-lint` and verify mechanical renumbering invariants (ID/reference-only diff, per-prefix uniqueness/progressiveness, zero dangling references) with bounded retry and pre-commit `result: error` gate.
 - **RNB-STP-006**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 - **RNB-STP-007**: MUST NOT embed a merge-conflict management step in `renumber.md` because merge handling is externalized outside the prompt.
 - **RNB-STP-008**: MUST define the present-results step to present human-readable results in the required JSON object.
@@ -464,14 +489,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **WFL-STP-007**: MUST define the present-results step to present human-readable results in the required JSON object.
 - **WFL-STP-008**: MUST define the static-analysis step to detect the no-source outcome when the prescribed %%SRC_PATHS%% searches yield no analyzable source code.
 - **WFL-STP-009**: MUST make the generate step, on the no-source outcome, overwrite `%%DOC_PATH%%/WORKFLOW.md` with the byte-exact empty-workflow literal from workflow.md instead of the canonical schema.
-- **WFL-STP-010**: MUST define the empty-workflow literal byte-exactly in `workflow.md` with `<system_directive>`, `[STATUS]: NO_SOURCE_CODE_DETECTED`, `[FILE_CONTENT]: EMPTY_WORKFLOW`, corrected `contains no execution flows, logic mapping, or source code workflows.` and `Do not attempt to trace, analyze, or map source code execution workflows within this project.` text, and `</system_directive>`.
+- **WFL-STP-010**: MUST define the empty-workflow literal byte-exactly in `workflow.md` as plain structured Markdown (`# WORKFLOW.md`, `> Status: NO_SOURCE_CODE_DETECTED (EMPTY_WORKFLOW)`, and regeneration notice) without `<system_directive>` tags.
 
 ### 3.16 Write Prompt
 - **WRT-CTX-001**: MUST define `## Purpose` to capture user intent as an SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), enabling downstream LLM Agents to implement the system without inventing unstated requirements.
 - **WRT-CTX-002**: MUST define the `## Scope` section to instruct: In scope: author/update only `%%DOC_PATH%%/REQUIREMENTS.md` from [User Request](#users-request) in English, using explicit Assumptions for missing details and the canonical template structure; Out of scope: using repository source code as evidence, changing any other project file, generating workflow/references docs, or committing code changes.
 - **WRT-CTX-003**: MUST define the `## Professional Personas` section to instruct: Act as a Senior Technical Requirements Engineer when drafting software requirements using RFC 2119 keywords; Act as a Technical Writer when structuring the SRS document with a max depth of 3; Act as a Business Analyst when interpreting project goals; Act as a Senior System Architect when describing components or relationships.
 - **WRT-CTX-004**: MUST define the `## Behavior` section to instruct: Do not perform unrelated edits; observe the Absolute Rules, Non-Negotiable for file-operation constraints.
-- **WRT-STP-001**: MUST define the generate step to produce the Software Requirements Specification from the [User Request](#users-request) following `%%TEMPLATE_PATH%%/Requirements_Template.md`.
+- **WRT-STP-001**: MUST define the generate step to produce `%%DOC_PATH%%/REQUIREMENTS.md` from [User Request](#users-request) following `%%TEMPLATE_PATH%%/Requirements_Template.md` and pass `req-srs-lint` within 2 corrective passes before commit.
 - **WRT-STP-002**: MUST define the present-results step to present human-readable results in the required JSON object.
 - **WRT-STP-003**: MUST define the commit step as the `%%COMMIT%%` placeholder that injects the canonical commit-workflow block from `src/instructions/git_commit.md`, including an explicit statement that a GPG-signed commit is not required.
 
@@ -530,7 +555,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 
 ### 3.19 Iteration and Context Economy
 - **ICO-CTX-001**: MUST insert a `## Iteration and Context Economy` section in every prompt under `src/prompts/` immediately after `## Professional Personas` and immediately before `## Absolute Rules, Non-Negotiable`.
-- **ICO-CTX-002**: MUST keep the `## Iteration and Context Economy` section byte-identical across all code-aware prompts and permit source-free `write.md` to omit source/`REFERENCES.md`/`WORKFLOW.md`/`req-search` bullets while keeping shared bullets byte-identical.
+- **ICO-CTX-002**: MUST compose `## Iteration and Context Economy` from `src/partials/iteration_economy.md`, keeping shared bullets byte-identical while scoping `req-srs-lookup`, `req-trace`, and source-search bullets to workflows whose declared tool sets include them.
 - **ICO-CTX-003**: MUST define the `## Iteration and Context Economy` section as a list of `CRITICAL` rules that are mandatory and non-negotiable.
 - **ICO-CTX-004**: MUST require the rules to instruct the agent to minimize the number of iterations by batching independent operations and dispatching parallel tool calls whenever no dependency forces sequencing.
 - **ICO-CTX-005**: MUST require agents to reuse files injected under `## Context Files` and prior tool results without repeated retrieval except for targeted canonical-document lookups under ICO-CTX-012.
@@ -541,9 +566,9 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **ICO-CTX-010**: MUST require the rules to instruct the agent to pause for a tool response only when a Step explicitly depends on it and to otherwise proceed autonomously without requesting confirmation.
 - **ICO-CTX-011**: MUST require the rules to govern how the agent organizes and sequences the work described in the `## Steps` section.
 
-- **ICO-CTX-012**: MUST permit targeted canonical-document lookups only for information missing from agent context or for necessary extraction or aggregation of document information.
-- **ICO-CTX-013**: MUST prioritize applicable tools for permitted canonical-document lookups in descending order: `ls`, `find`, `grep`, `read`, `bash`.
-- **ICO-CTX-014**: MUST prioritize applicable tools for in-scope source searches in code-aware prompts in descending order: `req-search`, `ls`, `find`, `req-files-search`, `grep`, `read`, `bash`.
+- **ICO-CTX-012**: MUST permit targeted canonical-document lookups only for missing context or aggregation, prioritizing `req-srs-lookup` first in SRS-reading prompts before `ls`, `find`, `grep`, `read`, and `bash`.
+- **ICO-CTX-013**: MUST prioritize `req-trace` first for requirement-to-source-to-test traceability lookups in code-aware prompts before manual file searches.
+- **ICO-CTX-014**: MUST prioritize applicable tools for in-scope source searches in code-aware prompts in descending order: `req-trace` (when declared), `req-search`, `ls`, `find`, `req-files-search`, `grep`, `read`, `bash`.
 
 ### 3.20 Runtime and Automation
 - **ACT-001**: MUST run every GitHub Actions workflow job in this repository on Node24 or later and MUST NOT define Node20 fallback or transitional Node24-forcing environment overrides.

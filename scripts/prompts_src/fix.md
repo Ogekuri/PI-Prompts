@@ -1,7 +1,7 @@
 ---
 description: "Diagnose and fix a defect while preserving the existing requirements."
 argument-hint: "Describe the defect and any reproduction evidence."
-version: "0.15.0"
+version: "0.16.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
@@ -50,7 +50,7 @@ In scope: reproduce/triage the defect with concrete evidence, prefer a test-firs
 
 ## Steps
 1. Diagnose defect, generate **Design Delta** and **Implementation Delta**, and apply fix
-   - Query `%%DOC_PATH%%/REQUIREMENTS.md` (`req-srs-lookup`), `req-trace`, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to confirm the root cause with concrete evidence and produce a **Design Delta** (or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult targeted sections of matching language guides in `%%GUIDELINES_FILES%%`).
+   - Query `%%DOC_PATH%%/REQUIREMENTS.md` (`req-srs-lookup`), `req-trace`, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to confirm the root cause with concrete evidence and produce a **Design Delta** (or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult targeted sections of matching language guides in %%GUIDELINES_FILES%%).
 {{INCLUDE: conflict_table conflict_trigger="A change is allowed ONLY to restore SRS-required behavior; if the requested fix requires modifying `%%DOC_PATH%%/REQUIREMENTS.md`, do NOT implement it" conflict_error="ERROR: Defect fix failed due to incompatible requirements!"}}
    - Locate mapped tests in %%TEST_PATH%%; when relevant suites exist, add one targeted failing reproducer unit test before applying source fixes, following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator & Refactorer modes).
    - Implement ONLY the Implementation Delta in source and tests (minor mechanical adjustments allowed; no scope expansion).

@@ -1,17 +1,19 @@
 """
-@brief Verifies Phase 2 (v0.15.0) prompt composition, tool, and workflow contracts.
+@brief Verifies Phase 2 prompt composition, tool, and workflow contracts.
 @details Level 0 atomic tests cover `scripts/build_prompts.py` validation and
 isolated temp-dir rendering; Level 1 composed tests verify zero partial drift,
-exact per-prompt tool scoping, SRS lint/lookup/trace/test integration, compact
-REFERENCES.md wording, WP-14 workflow fallback, WP-16 conditional handoffs, and
-token/character budget bounds across all 15 bundled prompts.
+version alignment with `README.md`, exact per-prompt tool scoping, SRS
+lint/lookup/trace/test integration, compact REFERENCES.md wording, WP-14
+workflow fallback, WP-16 conditional handoffs, and token/character budget bounds
+across all 15 bundled prompts.
 Complexity: O(N) over N bundled prompts and partials.
-@satisfies DES-022, DES-023, DES-024, REQ-017, REQ-034, REQ-035, REQ-041, REQ-045, REQ-050, REQ-057, REQ-083, REQ-091, REQ-100, REQ-124, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
+@satisfies DES-004, DES-022, DES-023, DES-024, REQ-017, REQ-032, REQ-034, REQ-035, REQ-041, REQ-045, REQ-050, REQ-057, REQ-083, REQ-091, REQ-100, REQ-124, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import tempfile
 import unittest
@@ -24,11 +26,26 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 #: @brief Path to the deterministic prompt builder script.
 _BUILD_SCRIPT_PATH = _REPO_ROOT / "scripts" / "build_prompts.py"
 
+#: @brief Path to root `README.md` defining the canonical release version.
+_README_PATH = _REPO_ROOT / "README.md"
+
+#: @brief Path to `.galias.conf` defining release version-bump rules.
+_GALIAS_CONF_PATH = _REPO_ROOT / ".galias.conf"
+
+#: @brief Directory containing prompt composition blueprints.
+_BLUEPRINTS_DIR = _REPO_ROOT / "scripts" / "prompts_src"
+
 #: @brief Directory containing canonical reusable partials.
 _PARTIALS_DIR = _REPO_ROOT / "src" / "partials"
 
 #: @brief Directory containing generated self-contained bundled prompts.
 _PROMPTS_DIR = _REPO_ROOT / "src" / "prompts"
+
+#: @brief Regex extracting the canonical SemVer from root `README.md` title.
+_README_VERSION_RE = re.compile(
+    r"^# PI-Prompts / pi-prompts \((\d+\.\d+\.\d+)\)$",
+    re.MULTILINE,
+)
 
 #: @brief Required canonical partial filenames under `src/partials/`.
 _EXPECTED_PARTIALS = (
@@ -166,9 +183,39 @@ def _load_build_module() -> ModuleType:
     return module
 
 
+def _read_expected_version() -> str:
+    """
+    @brief Extracts the canonical release version from root `README.md`.
+    @details Parses the level-1 `# PI-Prompts / pi-prompts (<version>)` heading
+    so prompt version tests track `.galias.conf` release bumps automatically.
+    @return {str} SemVer string declared in `README.md`.
+    @throws ValueError If the version heading is absent from `README.md`.
+    @satisfies DES-023, REQ-125
+    """
+    readme_text = _README_PATH.read_text(encoding="utf-8")
+    match = _README_VERSION_RE.search(readme_text)
+    if match is None:
+        raise ValueError(f"Unable to parse version heading from {_README_PATH}")
+    return match.group(1)
+
+
+def _read_all_blueprints() -> dict[str, str]:
+    """
+    @brief Reads all prompt blueprint files into a sorted filename-to-text map.
+    @details Loads every `.md` blueprint under `scripts/prompts_src/` as UTF-8.
+    @return {dict[str, str]} Blueprint filename mapped to UTF-8 text.
+    @satisfies DES-023
+    """
+    return {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(_BLUEPRINTS_DIR.glob("*.md"))
+    }
+
+
 def _read_all_prompts() -> dict[str, str]:
     """
     @brief Reads all bundled prompt files into a sorted filename-to-text map.
+    @details Loads every `.md` prompt under `src/prompts/` as UTF-8.
     @return {dict[str, str]} Prompt filename mapped to UTF-8 text.
     @satisfies DES-023
     """
@@ -193,11 +240,51 @@ class BuildPromptsAtomicTest(unittest.TestCase):
     def test_validate_rendered_prompt_accepts_valid_content(self) -> None:
         """
         @brief Verifies valid prompt text passes static validation.
+        @details Checks single `%%ARGS%%`, single unbackticked `%%COMMIT%%`,
+        unbackticked path/guideline placeholders, and verified tool names.
         @return {None} No return value.
-        @satisfies REQ-017, REQ-124, REQ-125
+        @satisfies DES-004, REQ-017, REQ-032, REQ-124, REQ-125
         """
-        sample = "# Title\nUse `req-srs-lookup` on %%DOC_PATH%% with %%ARGS%%.\n"
+        sample = (
+            "# Title\n"
+            "Use `req-srs-lookup` on `%%DOC_PATH%%/REQUIREMENTS.md`, "
+            "%%SRC_PATHS%%, %%TEST_PATH%%, and %%GUIDELINES_FILES%%.\n"
+            "1. %%COMMIT%%\n"
+            "%%ARGS%%\n"
+        )
         self.builder.validate_rendered_prompt("sample.md", sample)
+
+    def test_validate_rendered_prompt_rejects_duplicate_and_backticked_commit(self) -> None:
+        """
+        @brief Verifies duplicate or inline-backticked `%%COMMIT%%` raises `ValueError`.
+        @details Guards against host expansion of the multi-line `git_commit.md`
+        block inside prose sentences or more than once per prompt.
+        @return {None} No return value.
+        @satisfies DES-004, REQ-017, REQ-032, REQ-034
+        """
+        for bad_text in (
+            "1. %%COMMIT%%\n2. %%COMMIT%%\n",
+            "If FAIL persists, do NOT execute `%%COMMIT%%`.\n",
+            "If FAIL persists, do NOT execute `%%COMMIT%%`.\n2. %%COMMIT%%\n",
+        ):
+            with self.subTest(bad_text=bad_text), self.assertRaises(ValueError):
+                self.builder.validate_rendered_prompt("commit_bad.md", bad_text)
+
+    def test_validate_rendered_prompt_rejects_backticked_path_placeholders(self) -> None:
+        """
+        @brief Verifies inline-backticked path/guideline placeholders raise `ValueError`.
+        @details PI-useReq wraps each path entry in backticks during expansion;
+        enclosing these placeholders in outer backticks produces broken Markdown.
+        @return {None} No return value.
+        @satisfies DES-004, REQ-017
+        """
+        for bad_text in (
+            "Consult `%%GUIDELINES_FILES%%` for style rules.\n",
+            "Scan `%%SRC_PATHS%%` for tags.\n",
+            "Scan `%%TEST_PATH%%` for tests.\n",
+        ):
+            with self.subTest(bad_text=bad_text), self.assertRaises(ValueError):
+                self.builder.validate_rendered_prompt("paths_bad.md", bad_text)
 
     def test_validate_rendered_prompt_rejects_unknown_placeholder(self) -> None:
         """
@@ -290,15 +377,17 @@ class BuildPromptsAtomicTest(unittest.TestCase):
 
 class Phase2PromptContractsTest(unittest.TestCase):
     """
-    @brief Level 1 composed tests verifying all Phase 2 v0.15.0 repository contracts.
-    @details Inspects `src/partials/`, `scripts/build_prompts.py`, and all 15
-    generated `src/prompts/*.md` files as deterministic read-only fixtures.
-    @satisfies DES-022, DES-023, DES-024, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
+    @brief Level 1 composed tests verifying Phase 2 repository contracts.
+    @details Inspects `.galias.conf`, `src/partials/`, `scripts/prompts_src/`,
+    `scripts/build_prompts.py`, and all 15 generated `src/prompts/*.md` files
+    as deterministic read-only fixtures.
+    @satisfies DES-004, DES-022, DES-023, DES-024, REQ-032, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
     """
 
     def test_partials_exist_and_zero_drift(self) -> None:
         """
         @brief Verifies all 7 required partials exist and generated prompts have zero drift.
+        @details Checks every canonical partial file exists and `check_all()` returns empty.
         @return {None} No return value.
         @satisfies DES-022, DES-023
         """
@@ -308,18 +397,50 @@ class Phase2PromptContractsTest(unittest.TestCase):
         builder = _load_build_module()
         self.assertEqual(builder.check_all(), [])
 
+    def test_galias_conf_tracks_prompt_blueprints(self) -> None:
+        """
+        @brief Verifies `.galias.conf` bumps `scripts/prompts_src/*.md` on releases.
+        @details Prevents version drift between blueprints and generated prompts
+        when release automation increments the repository SemVer.
+        @return {None} No return value.
+        @satisfies DES-023
+        """
+        config = json.loads(_GALIAS_CONF_PATH.read_text(encoding="utf-8"))
+        rules = config.get("ver_rules", [])
+        matching_rules = [
+            rule
+            for rule in rules
+            if rule.get("pattern") == "scripts/prompts_src/*.md"
+        ]
+        self.assertEqual(len(matching_rules), 1)
+        self.assertEqual(
+            matching_rules[0].get("regex"),
+            r'\s*version:\s*"(\d+\.\d+\.\d+)"\n',
+        )
+
     def test_version_and_formatting_invariants(self) -> None:
         """
-        @brief Verifies v0.15.0 metadata, zero tabs, and exact placeholder/tool compliance.
+        @brief Verifies README-synced version metadata, zero tabs, and placeholder/tool compliance.
+        @details Derives the expected version dynamically from `README.md` and
+        asserts all 15 blueprints and all 15 generated prompts match it while
+        satisfying `validate_rendered_prompt`.
         @return {None} No return value.
-        @satisfies REQ-017, REQ-124, REQ-125
+        @satisfies DES-004, DES-023, REQ-017, REQ-032, REQ-124, REQ-125
         """
         builder = _load_build_module()
+        expected_version = _read_expected_version()
+        expected_version_line = f'version: "{expected_version}"'
+        blueprints = _read_all_blueprints()
         prompts = _read_all_prompts()
+        self.assertEqual(len(blueprints), 15)
         self.assertEqual(len(prompts), 15)
+        self.assertEqual(set(blueprints.keys()), set(prompts.keys()))
+        for name, text in blueprints.items():
+            with self.subTest(blueprint=name):
+                self.assertIn(expected_version_line, text)
         for name, text in prompts.items():
             with self.subTest(prompt=name):
-                self.assertIn('version: "0.15.0"', text)
+                self.assertIn(expected_version_line, text)
                 self.assertIn("## Behavior", text)
                 builder.validate_rendered_prompt(name, text)
 
@@ -489,7 +610,14 @@ class Phase2PromptContractsTest(unittest.TestCase):
                 if name in ("analyze.md", "check.md"):
                     self.assertNotIn("%%COMMIT%%", text)
                 else:
-                    self.assertIn("%%COMMIT%%", text)
+                    self.assertEqual(text.count("%%COMMIT%%"), 1)
+                for token in (
+                    "%%COMMIT%%",
+                    "%%GUIDELINES_FILES%%",
+                    "%%SRC_PATHS%%",
+                    "%%TEST_PATH%%",
+                ):
+                    self.assertNotIn(f"`{token}`", text)
                 self.assertEqual(text.count("%%CONTEXT_FILES%%"), 1)
                 self.assertTrue(text.rstrip().endswith("%%CONTEXT_FILES%%"))
 

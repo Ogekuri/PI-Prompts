@@ -1,7 +1,7 @@
 ---
 description: "Implement and verify missing coverage for existing requirements without changing the SRS."
 argument-hint: "Identify uncovered requirements and relevant evidence."
-version: "0.15.0"
+version: "0.16.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
@@ -53,7 +53,7 @@ In scope: identify uncovered requirement IDs via `req-trace` and audit, implemen
 1. Audit coverage, generate **Design Delta** and **Implementation Delta**, and cover gaps
    - Run `req-trace({ mode: "uncovered" })` (or `req-trace({ ids: [...] })` for an explicit subset in [User's Request](#users-request)) and perform a **Full-SRS Exhaustive Audit** (or explicit subset audit) over `%%DOC_PATH%%/REQUIREMENTS.md` with progressive disclosure (compact pointer for `OK`; explanation + path/lines + excerpt for `FAIL` and architectural/negative requirements; exact line ranges from tools). Never mark `OK` without evidence.
    - **CRITICAL**: If all audited requirements are `OK`, put `"All requirements are already covered. No changes needed."` in `outcome`, emit JSON with `result: "error"`, and terminate.
-   - For uncovered `FAIL` IDs, produce a **Design Delta** (or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to IDs; Tiered Doxygen enforced; consult targeted sections of matching language guides in `%%GUIDELINES_FILES%%`).
+   - For uncovered `FAIL` IDs, produce a **Design Delta** (or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to IDs; Tiered Doxygen enforced; consult targeted sections of matching language guides in %%GUIDELINES_FILES%%).
 {{INCLUDE: conflict_table conflict_trigger="If covering an uncovered requirement conflicts with another requirement or requires changing `%%DOC_PATH%%/REQUIREMENTS.md`, do NOT implement conflicting code" conflict_error="ERROR: Requirements coverage failed due to incompatible requirements!"}}
    - Locate mapped tests in %%TEST_PATH%% and author new unit tests for newly covered requirements following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator & Refactorer modes).
    - Implement ONLY the Implementation Delta in source and tests (minor mechanical adjustments allowed; no scope expansion).

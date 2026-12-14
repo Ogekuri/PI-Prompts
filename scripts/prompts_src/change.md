@@ -1,7 +1,7 @@
 ---
 description: "Update requirements for a requested behavior change, then implement and verify the traced changes."
 argument-hint: "Describe the requested behavior change."
-version: "0.15.0"
+version: "0.16.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
@@ -56,9 +56,9 @@ In scope: patch-style edits to `%%DOC_PATH%%/REQUIREMENTS.md` gated by `req-srs-
    - Check migration/compatibility prerequisites BEFORE editing `%%DOC_PATH%%/REQUIREMENTS.md`: if an unrequested migration/compatibility behavior is required, do NOT modify disk; propose the SRS update in `requirement_delta`, include `"ERROR: Change request failed due to incompatible requirements!"` in `outcome`, emit JSON with `result: "error"`, and terminate.
    - Generate patch-style `Before → After` Requirement Delta blocks following `%%TEMPLATE_PATH%%/Requirements_Template.md` (English only; remove features by modifying/removing original IDs—never add pure prohibition IDs; canonical format `- **<ID>**: <RFC2119 keyword> <single-sentence requirement>.`, target `<= 35` words, splitting long edits onto original ID + new non-colliding IDs). Do not touch source code in Step 1.
    - Apply ONLY the Requirement Delta to `%%DOC_PATH%%/REQUIREMENTS.md`.
-   - **Deterministic SRS Lint Gate (CRITICAL):** Immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md`, execute `req-srs-lint({})`. If `# SRS Lint Verdict: FAIL`, fix all reported errors (duplicates, `shall`, missing RFC 2119 keyword, malformed IDs, broken internal cross-references) and re-run `req-srs-lint({})` (max 2 corrective passes). If `FAIL` persists after pass 2, abort without modifying source code or executing `%%COMMIT%%`; report errors in `outcome`/`evidence` and emit JSON with `result: "error"`.
+   - **Deterministic SRS Lint Gate (CRITICAL):** Immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md`, execute `req-srs-lint({})`. If `# SRS Lint Verdict: FAIL`, fix all reported errors (duplicates, `shall`, missing RFC 2119 keyword, malformed IDs, broken internal cross-references) and re-run `req-srs-lint({})` (max 2 corrective passes). If `FAIL` persists after pass 2, abort without modifying source code or executing the commit step; report errors in `outcome`/`evidence` and emit JSON with `result: "error"`.
 2. Generate **Design Delta** and implement **Implementation Delta**
-   - Analyze updated SRS, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to produce a **Design Delta** (impacted modules, interfaces, contracts, data flows traced to `DES-*`/`REQ-*`, or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult only targeted sections of matching language guides in `%%GUIDELINES_FILES%%` plus `RFC2119.md`).
+   - Analyze updated SRS, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to produce a **Design Delta** (impacted modules, interfaces, contracts, data flows traced to `DES-*`/`REQ-*`, or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult only targeted sections of matching language guides in %%GUIDELINES_FILES%% plus `RFC2119.md`).
    - Locate mapped tests in %%TEST_PATH%%; author new unit tests for added/modified requirements and update existing tests ONLY when superseded by the applied Requirement Delta, following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator & Refactorer modes).
    - If a previously undetected unrequested migration/compatibility need emerges, record the uncommitted SRS delta in `requirement_delta`, do NOT commit, include `"ERROR: Change request failed due to incompatible requirements!"` in `outcome`, emit JSON with `result: "error"`, and terminate.
    - Implement ONLY the Implementation Delta in source and tests (minor mechanical path/symbol adjustments allowed; no scope expansion).

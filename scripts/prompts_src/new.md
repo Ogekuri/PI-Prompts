@@ -1,7 +1,7 @@
 ---
 description: "Add new requirements and implement and verify the corresponding capability."
 argument-hint: "Describe the new capability and its constraints."
-version: "0.15.0"
+version: "0.16.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
@@ -55,9 +55,9 @@ In scope: additive edits to `%%DOC_PATH%%/REQUIREMENTS.md` gated by `req-srs-lin
 {{INCLUDE: conflict_table conflict_trigger="Do NOT alter existing requirement intent; if [User's Request](#users-request) conflicts with or requires modifying existing requirements, do NOT edit `%%DOC_PATH%%/REQUIREMENTS.md` or source code" conflict_error="ERROR: New implementation failed due to incompatible requirements!"}}
    - Generate patch-style `Before → After` additive Requirement Delta blocks following `%%TEMPLATE_PATH%%/Requirements_Template.md` (English only; never add pure prohibition IDs; canonical format `- **<ID>**: <RFC2119 keyword> <single-sentence requirement>.`, target `<= 35` words, splitting compound behaviors into separate NEW IDs). Do not touch source code in Step 1.
    - Apply ONLY the additive Requirement Delta to `%%DOC_PATH%%/REQUIREMENTS.md`.
-   - **Deterministic SRS Lint Gate (CRITICAL):** Immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md`, execute `req-srs-lint({})`. If `# SRS Lint Verdict: FAIL`, fix all reported errors (duplicates, `shall`, missing RFC 2119 keyword, malformed IDs, broken internal cross-references) and re-run `req-srs-lint({})` (max 2 corrective passes). If `FAIL` persists after pass 2, abort without modifying source code or executing `%%COMMIT%%`; report errors in `outcome`/`evidence` and emit JSON with `result: "error"`.
+   - **Deterministic SRS Lint Gate (CRITICAL):** Immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md`, execute `req-srs-lint({})`. If `# SRS Lint Verdict: FAIL`, fix all reported errors (duplicates, `shall`, missing RFC 2119 keyword, malformed IDs, broken internal cross-references) and re-run `req-srs-lint({})` (max 2 corrective passes). If `FAIL` persists after pass 2, abort without modifying source code or executing the commit step; report errors in `outcome`/`evidence` and emit JSON with `result: "error"`.
 2. Generate **Design Delta** and implement **Implementation Delta**
-   - Analyze updated SRS, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to produce a **Design Delta** (impacted modules, interfaces, contracts, data flows traced to `DES-*`/`REQ-*`, or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult only targeted sections of matching language guides in `%%GUIDELINES_FILES%%` plus `RFC2119.md`).
+   - Analyze updated SRS, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to produce a **Design Delta** (impacted modules, interfaces, contracts, data flows traced to `DES-*`/`REQ-*`, or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult only targeted sections of matching language guides in %%GUIDELINES_FILES%% plus `RFC2119.md`).
    - Locate mapped tests in %%TEST_PATH%% and author new unit tests for newly added requirements following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator & Refactorer modes).
    - Implement ONLY the Implementation Delta in source and tests (minor mechanical path/symbol adjustments allowed; no scope expansion).
 3. Verify compliance, static checks, and unit tests (**Verification Delta**)

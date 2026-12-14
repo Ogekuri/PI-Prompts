@@ -1,7 +1,7 @@
 ---
 description: "Implement and verify functionality specified by the existing SRS, including from scratch."
 argument-hint: "Optionally provide implementation context within the existing requirements."
-version: "0.15.0"
+version: "0.16.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
@@ -45,7 +45,7 @@ In scope: read `%%DOC_PATH%%/REQUIREMENTS.md`, implement source under %%SRC_PATH
 
 ## Steps
 1. Read requirements, generate **Design Delta** and **Implementation Delta**, and implement
-   - Query `%%DOC_PATH%%/REQUIREMENTS.md` (`req-srs-lookup`) and `req-trace` to identify all requirements to implement; produce a **Design Delta** (impacted modules, interfaces, contracts, data flows traced to `DES-*`/`REQ-*`, or `"N/A — no architectural or interface change"`) and implementation-only **Implementation Delta** (files, created/updated symbols mapped to Requirement IDs; list any unimplementable IDs with blockers; Tiered Doxygen enforced; consult targeted sections of matching language guides in `%%GUIDELINES_FILES%%`).
+   - Query `%%DOC_PATH%%/REQUIREMENTS.md` (`req-srs-lookup`) and `req-trace` to identify all requirements to implement; produce a **Design Delta** (impacted modules, interfaces, contracts, data flows traced to `DES-*`/`REQ-*`, or `"N/A — no architectural or interface change"`) and implementation-only **Implementation Delta** (files, created/updated symbols mapped to Requirement IDs; list any unimplementable IDs with blockers; Tiered Doxygen enforced; consult targeted sections of matching language guides in %%GUIDELINES_FILES%%).
 {{INCLUDE: conflict_table conflict_trigger="If [User's Request](#users-request) conflicts with `%%DOC_PATH%%/REQUIREMENTS.md` or requires changing SRS behavior, do NOT implement conflicting code" conflict_error="ERROR: Implement request failed due to incompatible requirements!"}}
    - Locate existing unit tests in %%TEST_PATH%% and author unit tests for newly implemented requirements following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator & Refactorer modes).
    - Implement the Implementation Delta in source and tests (creating files/directories as needed).

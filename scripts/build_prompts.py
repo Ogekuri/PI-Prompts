@@ -45,6 +45,17 @@ ALLOWED_PLACEHOLDERS = frozenset(
     }
 )
 
+#: @brief Placeholders that MUST NOT be wrapped in inline backticks.
+#: @details `%%COMMIT%%` expands a multi-line instruction block; path list
+#: placeholders already emit per-entry backticks in PI-useReq.
+#: @satisfies DES-004, REQ-017, REQ-032
+_FORBIDDEN_BACKTICKED_PLACEHOLDERS = (
+    "%%COMMIT%%",
+    "%%GUIDELINES_FILES%%",
+    "%%SRC_PATHS%%",
+    "%%TEST_PATH%%",
+)
+
 #: @brief Exact allowlist of real pi-usereq agentic tool names.
 #: @satisfies REQ-125
 ALLOWED_TOOLS = frozenset(
@@ -121,7 +132,7 @@ _PRESETS: dict[str, dict[str, str]] = {
             "- **CRITICAL**: Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first (before `ls` → `find` → `grep` → `read` → `bash`) only for missing context; do NOT inspect repository source code, `WORKFLOW.md`, or `REFERENCES.md` in this source-free workflow."
         ),
         "srs_only_renumber": (
-            "- **CRITICAL**: Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first when inspecting prefixes/IDs before `ls` → `find` → `grep` → `read` → `bash`; scan `%%SRC_PATHS%%` and `%%TEST_PATH%%` only for post-commit `@satisfies` traceability impact."
+            "- **CRITICAL**: Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first when inspecting prefixes/IDs before `ls` → `find` → `grep` → `read` → `bash`; scan %%SRC_PATHS%% and %%TEST_PATH%% only for post-commit `@satisfies` traceability impact."
         ),
     },
     "TOOLKIT_SRS_TRACE": {
@@ -258,11 +269,16 @@ def validate_rendered_prompt(prompt_name: str, content: str) -> None:
     """
     @brief Validates formatting, placeholder, and tool invariants on rendered output.
     @details Checks zero unresolved `{{...}}` markers, zero tab characters, exact
-    `%%...%%` placeholder allowlist, `%%ARGS%% <= 1`, and verified tool names.
+    `%%...%%` placeholder allowlist, `%%ARGS%% <= 1`, `%%COMMIT%% <= 1`, absence
+    of inline-backticked block/path placeholders (`%%COMMIT%%`,
+    `%%GUIDELINES_FILES%%`, `%%SRC_PATHS%%`, `%%TEST_PATH%%`), absence of legacy
+    tool references, and verified pi-usereq tool names.
+    Complexity: O(N) over content length N.
     @param prompt_name {str} Prompt filename for error diagnostics.
     @param content {str} Rendered Markdown content.
+    @return {None} No return value.
     @throws ValueError If any static prompt invariant is violated.
-    @satisfies REQ-017, REQ-124, REQ-125
+    @satisfies DES-004, REQ-017, REQ-032, REQ-034, REQ-124, REQ-125
     """
     unresolved = _UNRESOLVED_VAR_RE.findall(content)
     if unresolved:
@@ -275,6 +291,13 @@ def validate_rendered_prompt(prompt_name: str, content: str) -> None:
         raise ValueError(f"{prompt_name}: unknown placeholders {unknown_placeholders}")
     if content.count("%%ARGS%%") > 1:
         raise ValueError(f"{prompt_name}: contains more than one %%ARGS%% placeholder")
+    if content.count("%%COMMIT%%") > 1:
+        raise ValueError(f"{prompt_name}: contains more than one %%COMMIT%% placeholder")
+    for token in _FORBIDDEN_BACKTICKED_PLACEHOLDERS:
+        if f"`{token}`" in content:
+            raise ValueError(
+                f"{prompt_name}: forbidden inline backticked placeholder `{token}`"
+            )
     if "git-status" in content:
         raise ValueError(f"{prompt_name}: forbidden reference to nonexistent tool git-status")
     if re.search(r"\breq\s+--[a-z]", content):

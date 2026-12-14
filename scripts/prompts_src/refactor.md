@@ -1,7 +1,7 @@
 ---
 description: "Refactor implementation internals while preserving requirements and observable behavior."
 argument-hint: "Describe the desired internal improvement."
-version: "0.15.0"
+version: "0.16.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >
@@ -51,7 +51,7 @@ In scope: internal refactors under %%SRC_PATHS%% (including private API reshapin
 
 ## Steps
 1. Generate **Design Delta** and implement **Implementation Delta** for the refactor
-   - Query `%%DOC_PATH%%/REQUIREMENTS.md` (`req-srs-lookup`), `req-trace`, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to produce a **Design Delta** (or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult targeted sections of matching language guides in `%%GUIDELINES_FILES%%`).
+   - Query `%%DOC_PATH%%/REQUIREMENTS.md` (`req-srs-lookup`), `req-trace`, `WORKFLOW.md`, `REFERENCES.md`, and %%SRC_PATHS%% to produce a **Design Delta** (or `"N/A — no architectural or interface change"`) and patch-oriented **Implementation Delta** (exact files, symbols, changed snippets mapped to Requirement IDs; Tiered Doxygen enforced; consult targeted sections of matching language guides in %%GUIDELINES_FILES%%).
 {{INCLUDE: conflict_table conflict_trigger="A refactor is allowed ONLY if it preserves SRS-observable behavior AND yields measurable or invariant-based structural/performance improvement (never claim performance wins without evidence); if [User's Request](#users-request) requires new features, new config options, or behavior changes, do NOT implement it" conflict_error="ERROR: Refactor failed due to incompatible requirements!"}}
    - Locate mapped tests in %%TEST_PATH%%; keep behavioral unit tests as an immutable oracle, modifying an existing test EXCLUSIVELY if coupled to refactored private internals or objectively defective (following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` Generator & Refactorer modes and documenting rationale in `verification_delta`).
    - Implement ONLY the Implementation Delta in source (and justified private-internal test adjustments).

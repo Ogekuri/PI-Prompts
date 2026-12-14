@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0) - 2026-12-14
+### 🐛  Bug Fixes
+- Fix version number.
+
+### 🚜  Changes
+- apply Phase 2 v0.15.0 SRS tools, partials, and prompt updates [useReq] *(prompts)*
+  Update REQUIREMENTS.md (DES-022..024, REQ-125..132, WP-13/14/15/16) for v0.15.0.; Add 7 shared partials in src/partials/, 15 blueprints in scripts/prompts_src/, and deterministic builder/verifier scripts/build_prompts.py.; Integrate req-srs-lookup, req-trace, req-srs-lint, req-test, compact REFERENCES.md format, and exact per-prompt Pre-Execution Tool Checks across all 15 prompts.; Retain renumber.md at v0.15.0 with req-srs-lint and PI-useReq >= 0.112 non-agentic usage note.; Replace workflow.md no-source <system_directive> payload with plain structured Markdown (WP-14) and add conditional /req-readme and /req-flowchart handoffs in change/new/implement (WP-16).; Reduce total bundled prompt footprint from 87,634 to 57,234 tokens (-34.7%) and add HDT unit test suite tests/test_phase2_contracts.py (31/31 tests pass).
+
 ## [0.14.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0) - 2026-12-13
 ### ⛰️  Features
 - Add .usereq.conf file.
@@ -343,6 +351,7 @@
 - \[0.12.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.12.0
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
+- \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -358,3 +367,4 @@
 [0.12.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.11.0..v0.12.0
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0
+[0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0

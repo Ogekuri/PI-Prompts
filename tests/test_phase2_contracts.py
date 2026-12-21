@@ -442,6 +442,56 @@ class BuildPromptsAtomicTest(unittest.TestCase):
             self.assertEqual(len(inv_drifts), 1)
             self.assertIn("missing_pair.md", inv_drifts[0])
 
+    def test_workflow_profile_registry_and_exception_paths(self) -> None:
+        """
+        @brief Independently verifies centralized `WORKFLOW_PROFILES` invariants and failure paths.
+        @details Checks all 15 expected workflow profiles against independent test
+        expectations (never deriving expected values from `WORKFLOW_PROFILES`), and
+        verifies `validate_profile_registry` rejects bad kind/tool/command entries.
+        @return {None} No return value.
+        @satisfies DES-023, REQ-125, REQ-127
+        """
+        self.builder.validate_profile_registry()
+        self.assertEqual(
+            set(self.builder.WORKFLOW_PROFILES.keys()),
+            set(_EXPECTED_PRE_EXEC_TOOLS.keys()),
+        )
+        for filename, expected_tools in _EXPECTED_PRE_EXEC_TOOLS.items():
+            profile = self.builder.WORKFLOW_PROFILES[filename]
+            with self.subTest(profile=filename):
+                self.assertEqual(profile.tools, expected_tools)
+                self.assertEqual(profile.kind, "legacy" if filename == "renumber.md" else "prompt")
+
+        # Independent exception path: malformed profile with unknown tool.
+        bad_tool_profile = self.builder.WorkflowProfile(
+            name="bad",
+            kind="prompt",
+            input_mode="none",
+            required_docs=(),
+            tools=("req-unknown-tool",),
+            args_count=0,
+            commit_count=0,
+            writes="none",
+            result_fields=("result",),
+            allowed_next=(),
+            step_count=1,
+            lookup_rules="code_only",
+            toolkit_srs_trace=None,
+            audit_ledger=False,
+            response_lang="english",
+            result_desc="standard",
+            delta_fields="none",
+        )
+        with self.assertRaises(ValueError):
+            self.builder.validate_profile_registry({"bad.md": bad_tool_profile})
+
+        # Independent exception path: declared tools mismatch on canonical prompt.
+        valid_fix = (_PROMPTS_DIR / "fix.md").read_text(encoding="utf-8")
+        altered_decl = valid_fix.replace("`req-trace`, ", "", 1)
+        with self.assertRaises(ValueError) as ctx:
+            self.builder.validate_rendered_prompt("fix.md", altered_decl)
+        self.assertIn("fix.md", str(ctx.exception))
+
 
 class Phase2PromptContractsTest(unittest.TestCase):
     """

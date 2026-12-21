@@ -3,9 +3,10 @@
 @brief Deterministic prompt composer and drift verifier for PI-Prompts.
 @details Renders self-contained bundled prompts under `src/prompts/*.md` from
 prompt blueprints under `scripts/prompts_src/*.md` and reusable partials under
-`src/partials/*.md`, then validates placeholder, tab, and tool-whitelist rules.
+`src/partials/*.md`, driven by centralized declarative workflow profiles, then
+validates placeholder, placement, tab, and tool-whitelist rules.
 Complexity: O(N * M) over N prompt blueprints and M partial directives.
-@satisfies DES-022, DES-023, REQ-017, REQ-124, REQ-125
+@satisfies DES-022, DES-023, REQ-017, REQ-124, REQ-125, REQ-127
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 #: @brief Repository root resolved from this script's location.
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -27,47 +29,6 @@ _PARTIALS_DIR = _REPO_ROOT / "src" / "partials"
 
 #: @brief Directory containing generated self-contained bundled prompts.
 _PROMPTS_DIR = _REPO_ROOT / "src" / "prompts"
-
-#: @brief Exact canonical set of 15 bundled prompt filenames.
-#: @satisfies DES-023, REQ-001, REQ-016
-EXPECTED_PROMPT_NAMES = frozenset(
-    {
-        "analyze.md",
-        "change.md",
-        "check.md",
-        "cover.md",
-        "create.md",
-        "fix.md",
-        "flowchart.md",
-        "implement.md",
-        "new.md",
-        "readme.md",
-        "recreate.md",
-        "refactor.md",
-        "renumber.md",
-        "workflow.md",
-        "write.md",
-    }
-)
-
-#: @brief Canonical prompts requiring exactly one `%%ARGS%%` placeholder.
-_ARGS_REQUIRED_PROMPTS = frozenset(
-    {
-        "analyze.md",
-        "change.md",
-        "check.md",
-        "cover.md",
-        "fix.md",
-        "implement.md",
-        "new.md",
-        "readme.md",
-        "refactor.md",
-        "write.md",
-    }
-)
-
-#: @brief Canonical read-only prompts forbidding `%%COMMIT%%`.
-_READ_ONLY_PROMPTS = frozenset({"analyze.md", "check.md"})
 
 #: @brief Exact allowlist of installation-time `%%...%%` placeholders.
 #: @satisfies REQ-017
@@ -120,27 +81,6 @@ ALLOWED_TOOLS = frozenset(
     }
 )
 
-#: @brief Regex matching standalone include directives in prompt blueprints.
-_INCLUDE_RE = re.compile(r"^\{\{INCLUDE:\s*([a-z0-9_]+)(?:\s+(.*))?\}\}$")
-
-#: @brief Regex matching any unresolved or leftover `{{...}}` template directive.
-_UNRESOLVED_VAR_RE = re.compile(r"\{\{[^{}\r\n]+\}\}")
-
-#: @brief Regex matching any `%%...%%` placeholder-like token (including malformed/lowercase).
-_PLACEHOLDER_RE = re.compile(r"%%[^%\r\n\s]+%%")
-
-#: @brief Regex matching backticked tool references (`req-...`), excluding `/req-...` slash commands.
-_TOOL_TOKEN_RE = re.compile(r"`(req-[a-z0-9-]+)`")
-
-#: @brief Regex matching bare or backticked tool-call invocations (`req-...(...)`), excluding `/req-...`.
-_TOOL_CALL_RE = re.compile(r"(?<![/a-zA-Z0-9_-])(req-[a-z0-9-]+)\s*\(")
-
-#: @brief Regex matching the Pre-Execution Tool Availability Check declaration line.
-_PRE_EXEC_LINE_RE = re.compile(
-    r"Before any workflow activity, verify from the session's declared tool list "
-    r"\(without invoking mutating tools\) that (?P<tools>.+) are registered and accessible\."
-)
-
 #: @brief Slash command names that legitimately start with `req-` inside `/req-...`.
 _SLASH_COMMANDS = frozenset(
     {
@@ -161,6 +101,529 @@ _SLASH_COMMANDS = frozenset(
         "req-workflow",
         "req-write",
     }
+)
+
+#: @brief Base JSON result fields common to all bundled workflows.
+_BASE_RESULT_FIELDS: tuple[str, ...] = (
+    "result",
+    "summary",
+    "outcome",
+    "evidence",
+    "assumptions",
+    "next_workflow",
+    "next_commands",
+)
+
+#: @brief Extended JSON result fields for code-mutating workflows.
+_CODE_RESULT_FIELDS: tuple[str, ...] = (
+    "result",
+    "summary",
+    "outcome",
+    "requirement_delta",
+    "design_delta",
+    "implementation_delta",
+    "verification_delta",
+    "evidence",
+    "assumptions",
+    "next_workflow",
+    "next_commands",
+)
+
+#: @brief Extended JSON result fields for `check.md`.
+_CHECK_RESULT_FIELDS: tuple[str, ...] = (
+    "result",
+    "summary",
+    "outcome",
+    "implementation_delta",
+    "evidence",
+    "assumptions",
+    "next_workflow",
+    "next_commands",
+)
+
+
+class WorkflowProfile(NamedTuple):
+    """
+    @brief Declarative specification for one canonical PI-Prompts workflow.
+    @details Centralizes prompt metadata, placeholder cardinality, declared tool
+    order, write scope, JSON schema fields, allowed follow-ups, and composition
+    presets so build, validation, and downstream manifests share one source of truth.
+    @satisfies DES-023, REQ-017, REQ-125, REQ-127
+    """
+
+    name: str
+    kind: str
+    input_mode: str
+    required_docs: tuple[str, ...]
+    tools: tuple[str, ...]
+    args_count: int
+    commit_count: int
+    writes: str
+    result_fields: tuple[str, ...]
+    allowed_next: tuple[str, ...]
+    step_count: int
+    lookup_rules: str
+    toolkit_srs_trace: str | None
+    audit_ledger: bool
+    response_lang: str
+    result_desc: str
+    delta_fields: str
+
+    @property
+    def filename(self) -> str:
+        """@brief Returns the prompt Markdown filename `<name>.md`."""
+        return f"{self.name}.md"
+
+    @property
+    def rel_file(self) -> str:
+        """@brief Returns the `src`-relative POSIX path `prompts/<name>.md`."""
+        return f"prompts/{self.name}.md"
+
+    @property
+    def placeholders(self) -> dict[str, dict[str, int | str]]:
+        """@brief Returns canonical placeholder cardinality and placement rules."""
+        return {
+            "ARGS": {"min": self.args_count, "max": self.args_count},
+            "COMMIT": {"min": self.commit_count, "max": self.commit_count},
+            "CONTEXT_FILES": {"min": 1, "max": 1, "section": "terminal"},
+        }
+
+
+#: @brief Authoritative declarative registry of all 15 PI-Prompts workflows.
+#: @satisfies DES-023, REQ-001, REQ-016, REQ-127
+WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
+    profile.filename: profile
+    for profile in (
+        WorkflowProfile(
+            name="analyze",
+            kind="prompt",
+            input_mode="required",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-srs-lint",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=0,
+            writes="none",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(
+                "/req-fix",
+                "/req-new",
+                "/req-change",
+                "/req-implement",
+                "/req-cover",
+                "/req-refactor",
+                "/req-readme",
+                "/req-workflow",
+                "/req-flowchart",
+                "/req-recreate",
+                "/req-renumber",
+                "/req-write",
+                "/req-create",
+                "/req-check",
+                "/req-references",
+            ),
+            step_count=3,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=False,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="change",
+            kind="prompt",
+            input_mode="required",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-srs-lint",
+                "req-static-check",
+                "req-test",
+                "req-references",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="srs-code-and-docs",
+            result_fields=_CODE_RESULT_FIELDS,
+            allowed_next=("/req-cover", "/req-fix", "/req-readme", "/req-flowchart"),
+            step_count=7,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="change_new",
+        ),
+        WorkflowProfile(
+            name="check",
+            kind="prompt",
+            input_mode="optional",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-srs-lint",
+                "req-static-check",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=0,
+            writes="none",
+            result_fields=_CHECK_RESULT_FIELDS,
+            allowed_next=("/req-cover", "/req-fix", "/req-change"),
+            step_count=2,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="check",
+            delta_fields="check",
+        ),
+        WorkflowProfile(
+            name="cover",
+            kind="prompt",
+            input_mode="optional",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-static-check",
+                "req-test",
+                "req-references",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="code-and-docs",
+            result_fields=_CODE_RESULT_FIELDS,
+            allowed_next=("/req-change", "/req-cover", "/req-fix"),
+            step_count=6,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="fix_cover_implement_refactor",
+        ),
+        WorkflowProfile(
+            name="create",
+            kind="prompt",
+            input_mode="none",
+            required_docs=(),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-srs-lint",
+                "req-result-json-validator",
+            ),
+            args_count=0,
+            commit_count=1,
+            writes="srs-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(),
+            step_count=4,
+            lookup_rules="srs_code",
+            toolkit_srs_trace=None,
+            audit_ledger=False,
+            response_lang="english",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="fix",
+            kind="prompt",
+            input_mode="required",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-static-check",
+                "req-test",
+                "req-references",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="code-and-docs",
+            result_fields=_CODE_RESULT_FIELDS,
+            allowed_next=("/req-change", "/req-fix", "/req-cover"),
+            step_count=6,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="fix_cover_implement_refactor",
+        ),
+        WorkflowProfile(
+            name="flowchart",
+            kind="prompt",
+            input_mode="none",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-result-json-validator",
+            ),
+            args_count=0,
+            commit_count=1,
+            writes="flowchart-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(),
+            step_count=4,
+            lookup_rules="code_only",
+            toolkit_srs_trace="none",
+            audit_ledger=False,
+            response_lang="english",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="implement",
+            kind="prompt",
+            input_mode="optional",
+            required_docs=("REQUIREMENTS.md",),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-static-check",
+                "req-test",
+                "req-references",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="code-and-docs",
+            result_fields=_CODE_RESULT_FIELDS,
+            allowed_next=("/req-change", "/req-cover", "/req-fix", "/req-readme", "/req-flowchart"),
+            step_count=7,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace=None,
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="fix_cover_implement_refactor",
+        ),
+        WorkflowProfile(
+            name="new",
+            kind="prompt",
+            input_mode="required",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-srs-lint",
+                "req-static-check",
+                "req-test",
+                "req-references",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="srs-code-and-docs",
+            result_fields=_CODE_RESULT_FIELDS,
+            allowed_next=("/req-change", "/req-cover", "/req-fix", "/req-readme", "/req-flowchart"),
+            step_count=7,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="change_new",
+        ),
+        WorkflowProfile(
+            name="readme",
+            kind="prompt",
+            input_mode="optional",
+            required_docs=("WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="readme-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(),
+            step_count=4,
+            lookup_rules="code_only",
+            toolkit_srs_trace="none",
+            audit_ledger=False,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="recreate",
+            kind="prompt",
+            input_mode="none",
+            required_docs=("REQUIREMENTS.md",),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-srs-lint",
+                "req-result-json-validator",
+            ),
+            args_count=0,
+            commit_count=1,
+            writes="srs-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(),
+            step_count=4,
+            lookup_rules="srs_code",
+            toolkit_srs_trace="with_srs_only",
+            audit_ledger=False,
+            response_lang="english",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="refactor",
+            kind="prompt",
+            input_mode="required",
+            required_docs=("REQUIREMENTS.md", "WORKFLOW.md", "REFERENCES.md"),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-srs-lookup",
+                "req-trace",
+                "req-static-check",
+                "req-test",
+                "req-references",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="code-and-docs",
+            result_fields=_CODE_RESULT_FIELDS,
+            allowed_next=("/req-change", "/req-fix", "/req-cover"),
+            step_count=6,
+            lookup_rules="srs_code_trace",
+            toolkit_srs_trace="with_srs_trace",
+            audit_ledger=True,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="fix_cover_implement_refactor",
+        ),
+        WorkflowProfile(
+            name="renumber",
+            kind="legacy",
+            input_mode="none",
+            required_docs=("REQUIREMENTS.md",),
+            tools=(
+                "req-srs-lookup",
+                "req-srs-lint",
+                "req-result-json-validator",
+            ),
+            args_count=0,
+            commit_count=1,
+            writes="srs-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=("/req-refactor", "/req-cover"),
+            step_count=4,
+            lookup_rules="srs_only_renumber",
+            toolkit_srs_trace=None,
+            audit_ledger=False,
+            response_lang="english",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="workflow",
+            kind="prompt",
+            input_mode="none",
+            required_docs=(),
+            tools=(
+                "req-search",
+                "req-files-search",
+                "req-result-json-validator",
+            ),
+            args_count=0,
+            commit_count=1,
+            writes="workflow-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(),
+            step_count=4,
+            lookup_rules="code_only",
+            toolkit_srs_trace="none",
+            audit_ledger=False,
+            response_lang="english",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+        WorkflowProfile(
+            name="write",
+            kind="prompt",
+            input_mode="required",
+            required_docs=(),
+            tools=(
+                "req-srs-lookup",
+                "req-srs-lint",
+                "req-result-json-validator",
+            ),
+            args_count=1,
+            commit_count=1,
+            writes="srs-only",
+            result_fields=_BASE_RESULT_FIELDS,
+            allowed_next=(),
+            step_count=3,
+            lookup_rules="srs_only_write",
+            toolkit_srs_trace=None,
+            audit_ledger=False,
+            response_lang="user",
+            result_desc="standard",
+            delta_fields="none",
+        ),
+    )
+}
+
+#: @brief Exact canonical set of 15 bundled prompt filenames derived from profiles.
+#: @satisfies DES-023, REQ-001, REQ-016
+EXPECTED_PROMPT_NAMES = frozenset(WORKFLOW_PROFILES.keys())
+
+#: @brief Regex matching standalone include directives in prompt blueprints.
+_INCLUDE_RE = re.compile(r"^\{\{INCLUDE:\s*([a-z0-9_]+)(?:\s+(.*))?\}\}$")
+
+#: @brief Regex matching any unresolved or leftover `{{...}}` template directive.
+_UNRESOLVED_VAR_RE = re.compile(r"\{\{[^{}\r\n]+\}\}")
+
+#: @brief Regex matching any `%%...%%` placeholder-like token (including malformed/lowercase).
+_PLACEHOLDER_RE = re.compile(r"%%[^%\r\n\s]+%%")
+
+#: @brief Regex matching backticked tool references (`req-...`), excluding `/req-...` slash commands.
+_TOOL_TOKEN_RE = re.compile(r"`(req-[a-z0-9-]+)`")
+
+#: @brief Regex matching bare or backticked tool-call invocations (`req-...(...)`), excluding `/req-...`.
+_TOOL_CALL_RE = re.compile(r"(?<![/a-zA-Z0-9_-])(req-[a-z0-9-]+)\s*\(")
+
+#: @brief Regex matching the Pre-Execution Tool Availability Check declaration line.
+_PRE_EXEC_LINE_RE = re.compile(
+    r"Before any workflow activity, verify from the session's declared tool list "
+    r"\(without invoking mutating tools\) that (?P<tools>.+) are registered and accessible\."
 )
 
 #: @brief Named preset expansions for shared partial parameters.
@@ -240,6 +703,35 @@ _PRESETS: dict[str, dict[str, str]] = {
         "none": "",
     },
 }
+
+
+def validate_profile_registry(
+    profiles: dict[str, WorkflowProfile] = WORKFLOW_PROFILES,
+) -> None:
+    """
+    @brief Verifies internal self-consistency of the declarative workflow profile registry.
+    @details Ensures every profile uses verified tools, valid kinds, non-negative
+    placeholder counts, and valid allowedNext slash commands.
+    @param profiles {dict[str, WorkflowProfile]} Profile map keyed by filename.
+    @return {None} No return value.
+    @throws ValueError If any profile violates registry invariants.
+    @satisfies DES-023, REQ-125, REQ-127
+    """
+    for filename, profile in profiles.items():
+        if filename != profile.filename:
+            raise ValueError(
+                f"Profile key mismatch: key={filename!r}, profile.filename={profile.filename!r}"
+            )
+        if profile.kind not in ("prompt", "legacy"):
+            raise ValueError(f"{filename}: unsupported workflow kind {profile.kind!r}")
+        unknown_tools = sorted(set(profile.tools) - ALLOWED_TOOLS)
+        if unknown_tools:
+            raise ValueError(f"{filename}: unknown tools in profile {unknown_tools}")
+        if len(profile.tools) != len(set(profile.tools)):
+            raise ValueError(f"{filename}: duplicate tool entries in profile")
+        for cmd in profile.allowed_next:
+            if not cmd.startswith("/") or cmd[1:] not in _SLASH_COMMANDS:
+                raise ValueError(f"{filename}: unknown allowed_next slash command {cmd!r}")
 
 
 def _parse_directive_args(raw_args: str) -> dict[str, str]:
@@ -332,15 +824,82 @@ def _is_forbidden_tool_prohibition_line(line: str) -> bool:
     )
 
 
+def _validate_profile_constraints(profile: WorkflowProfile, content: str) -> None:
+    """
+    @brief Validates declarative workflow-profile invariants against rendered Markdown.
+    @details Checks exact `%%ARGS%%`, `%%COMMIT%%`, and terminal `%%CONTEXT_FILES%%`
+    cardinality/placement plus exact Pre-Execution tool declaration and body usage.
+    @param profile {WorkflowProfile} Canonical profile for the prompt.
+    @param content {str} Rendered Markdown content.
+    @return {None} No return value.
+    @throws ValueError If any profile constraint is violated.
+    @satisfies DES-023, REQ-017, REQ-034, REQ-035, REQ-039, REQ-127
+    """
+    prompt_name = profile.filename
+    args_count = content.count("%%ARGS%%")
+    commit_count = content.count("%%COMMIT%%")
+    context_count = content.count("%%CONTEXT_FILES%%")
+
+    if args_count != profile.args_count:
+        raise ValueError(
+            f"{prompt_name}: expected %%ARGS%% count {profile.args_count}, found {args_count}"
+        )
+    if commit_count != profile.commit_count:
+        raise ValueError(
+            f"{prompt_name}: expected %%COMMIT%% count {profile.commit_count}, found {commit_count}"
+        )
+    if context_count != 1:
+        raise ValueError(
+            f"{prompt_name}: expected %%CONTEXT_FILES%% count 1, found {context_count}"
+        )
+
+    ctx_heading = "\n## Context Files\n"
+    ctx_idx = content.rfind(ctx_heading)
+    if ctx_idx == -1:
+        raise ValueError(f"{prompt_name}: missing terminal `## Context Files` section")
+    before_ctx = content[:ctx_idx]
+    after_ctx = content[ctx_idx + len(ctx_heading) :]
+    if "%%CONTEXT_FILES%%" in before_ctx:
+        raise ValueError(
+            f"{prompt_name}: %%CONTEXT_FILES%% appears outside terminal `## Context Files` section"
+        )
+    if re.search(r"^##\s+", after_ctx, re.MULTILINE):
+        raise ValueError(f"{prompt_name}: `## Context Files` section is not terminal")
+    if not content.rstrip("\n").endswith("%%CONTEXT_FILES%%"):
+        raise ValueError(
+            f"{prompt_name}: must end with %%CONTEXT_FILES%% in terminal `## Context Files` section"
+        )
+
+    pre_exec_match = _PRE_EXEC_LINE_RE.search(content)
+    if pre_exec_match is None:
+        raise ValueError(
+            f"{prompt_name}: missing Pre-Execution Tool Availability Check declaration"
+        )
+    declared_order = tuple(_TOOL_TOKEN_RE.findall(pre_exec_match.group("tools")))
+    if declared_order != profile.tools:
+        raise ValueError(
+            f"{prompt_name}: declared tools {declared_order} do not match profile tools "
+            f"{profile.tools}"
+        )
+    declared_tools = set(declared_order)
+    for line in content.splitlines():
+        if _is_forbidden_tool_prohibition_line(line):
+            continue
+        line_tools = set(_TOOL_TOKEN_RE.findall(line)) | set(_TOOL_CALL_RE.findall(line))
+        undeclared = sorted(line_tools - declared_tools)
+        if undeclared:
+            raise ValueError(
+                f"{prompt_name}: tool(s) {undeclared} used in prompt body but not "
+                f"declared in Pre-Execution Tool Availability Check ({sorted(declared_tools)})"
+            )
+
+
 def validate_rendered_prompt(prompt_name: str, content: str) -> None:
     """
     @brief Validates formatting, placeholder, placement, and tool invariants on rendered output.
-    @details Checks zero leftover `{{...}}` markers, zero CR/CRLF or TAB characters,
-    exact `%%...%%` placeholder allowlist (rejecting malformed/lowercase tokens),
-    profile-specific cardinality and terminal `## Context Files` placement for
-    canonical prompts, absence of inline-backticked block/path placeholders,
-    absence of legacy/bogus tool references, slash-command vs tool separation,
-    and declared-vs-used tool consistency (exempting REQ-100/REQ-101 prohibition).
+    @details Checks universal formatting/placeholder/tool invariants on all inputs,
+    and additionally enforces declarative `WORKFLOW_PROFILES` constraints on every
+    canonical prompt filename.
     Complexity: O(N) over content length N.
     @param prompt_name {str} Prompt filename for error diagnostics.
     @param content {str} Rendered Markdown content.
@@ -361,14 +920,11 @@ def validate_rendered_prompt(prompt_name: str, content: str) -> None:
         raise ValueError(
             f"{prompt_name}: malformed or unknown placeholders {unknown_placeholders}"
         )
-    args_count = content.count("%%ARGS%%")
-    commit_count = content.count("%%COMMIT%%")
-    context_count = content.count("%%CONTEXT_FILES%%")
-    if args_count > 1:
+    if content.count("%%ARGS%%") > 1:
         raise ValueError(f"{prompt_name}: contains more than one %%ARGS%% placeholder")
-    if commit_count > 1:
+    if content.count("%%COMMIT%%") > 1:
         raise ValueError(f"{prompt_name}: contains more than one %%COMMIT%% placeholder")
-    if context_count > 1:
+    if content.count("%%CONTEXT_FILES%%") > 1:
         raise ValueError(f"{prompt_name}: contains more than one %%CONTEXT_FILES%% placeholder")
     for token in _FORBIDDEN_BACKTICKED_PLACEHOLDERS:
         if f"`{token}`" in content:
@@ -392,61 +948,9 @@ def validate_rendered_prompt(prompt_name: str, content: str) -> None:
         if token not in ALLOWED_TOOLS:
             raise ValueError(f"{prompt_name}: unverified tool invocation `{token}(...)`")
 
-    if prompt_name in EXPECTED_PROMPT_NAMES:
-        expected_args = 1 if prompt_name in _ARGS_REQUIRED_PROMPTS else 0
-        if args_count != expected_args:
-            raise ValueError(
-                f"{prompt_name}: expected %%ARGS%% count {expected_args}, found {args_count}"
-            )
-        expected_commit = 0 if prompt_name in _READ_ONLY_PROMPTS else 1
-        if commit_count != expected_commit:
-            raise ValueError(
-                f"{prompt_name}: expected %%COMMIT%% count {expected_commit}, found {commit_count}"
-            )
-        if context_count != 1:
-            raise ValueError(
-                f"{prompt_name}: expected %%CONTEXT_FILES%% count 1, found {context_count}"
-            )
-        ctx_heading = "\n## Context Files\n"
-        ctx_idx = content.rfind(ctx_heading)
-        if ctx_idx == -1:
-            raise ValueError(f"{prompt_name}: missing terminal `## Context Files` section")
-        before_ctx = content[:ctx_idx]
-        after_ctx = content[ctx_idx + len(ctx_heading) :]
-        if "%%CONTEXT_FILES%%" in before_ctx:
-            raise ValueError(
-                f"{prompt_name}: %%CONTEXT_FILES%% appears outside terminal `## Context Files` section"
-            )
-        if re.search(r"^##\s+", after_ctx, re.MULTILINE):
-            raise ValueError(
-                f"{prompt_name}: `## Context Files` section is not terminal"
-            )
-        if not content.rstrip("\n").endswith("%%CONTEXT_FILES%%"):
-            raise ValueError(
-                f"{prompt_name}: must end with %%CONTEXT_FILES%% in terminal `## Context Files` section"
-            )
-
-        pre_exec_match = _PRE_EXEC_LINE_RE.search(content)
-        if pre_exec_match is None:
-            raise ValueError(
-                f"{prompt_name}: missing Pre-Execution Tool Availability Check declaration"
-            )
-        declared_tools = set(_TOOL_TOKEN_RE.findall(pre_exec_match.group("tools")))
-        unknown_declared = sorted(declared_tools - ALLOWED_TOOLS)
-        if unknown_declared:
-            raise ValueError(
-                f"{prompt_name}: unverified tools in Pre-Execution declaration {unknown_declared}"
-            )
-        for line in content.splitlines():
-            if _is_forbidden_tool_prohibition_line(line):
-                continue
-            line_tools = set(_TOOL_TOKEN_RE.findall(line)) | set(_TOOL_CALL_RE.findall(line))
-            undeclared = sorted(line_tools - declared_tools)
-            if undeclared:
-                raise ValueError(
-                    f"{prompt_name}: tool(s) {undeclared} used in prompt body but not "
-                    f"declared in Pre-Execution Tool Availability Check ({sorted(declared_tools)})"
-                )
+    profile = WORKFLOW_PROFILES.get(prompt_name)
+    if profile is not None:
+        _validate_profile_constraints(profile, content)
 
 
 def collect_blueprints(blueprints_dir: Path = _BLUEPRINTS_DIR) -> list[Path]:
@@ -493,6 +997,7 @@ def build_all(
     @throws ValueError If no blueprints exist, inventory mismatches, or rendering fails validation.
     @satisfies DES-023
     """
+    validate_profile_registry()
     blueprints = collect_blueprints(blueprints_dir)
     if not blueprints:
         raise ValueError(f"No prompt blueprints found in {blueprints_dir}")
@@ -532,6 +1037,7 @@ def check_all(
     @return {list[str]} List of drift diagnostic messages (empty when clean).
     @satisfies DES-023
     """
+    validate_profile_registry()
     blueprints = collect_blueprints(blueprints_dir)
     if not blueprints:
         return [f"No prompt blueprints found in {blueprints_dir}"]

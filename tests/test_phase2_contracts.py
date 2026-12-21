@@ -374,6 +374,74 @@ class BuildPromptsAtomicTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.builder.render_blueprint(unresolved_bp, partials)
 
+    def test_validate_rendered_prompt_rejects_all_eight_fix_alterations(self) -> None:
+        """
+        @brief Verifies `validate_rendered_prompt` rejects all 8 P-F1 mutations on valid `fix.md`.
+        @details Starts from the real valid rendered `fix.md` and applies each single
+        alteration independently, asserting `ValueError` mentioning `fix.md`.
+        @return {None} No return value.
+        @satisfies DES-004, DES-023, REQ-017, REQ-034, REQ-035, REQ-125, REQ-127
+        """
+        valid_fix = (_PROMPTS_DIR / "fix.md").read_text(encoding="utf-8")
+        self.builder.validate_rendered_prompt("fix.md", valid_fix)
+
+        mutations: dict[str, str] = {
+            "omit_args": valid_fix.replace("%%ARGS%%", ""),
+            "omit_commit": valid_fix.replace("%%COMMIT%%", "Commit manually."),
+            "omit_context_files": valid_fix.replace("%%CONTEXT_FILES%%", ""),
+            "lowercase_args": valid_fix.replace("%%ARGS%%", "%%args%%"),
+            "malformed_doc_path": valid_fix.replace("%%DOC_PATH%%", "%%DOC-PATH%%", 1),
+            "leftover_include": valid_fix.replace("## Purpose\n", "## Purpose\n{{INCLUDE: bad}}\n", 1),
+            "slash_command_as_tool": valid_fix.replace("`req-search`", "`req-fix`", 1),
+            "bogus_tool_call": valid_fix.replace("req-trace(", "req-bogus(", 1),
+            "undeclared_real_tool": valid_fix.replace("## Purpose\n", "## Purpose\nRun `req-srs-lint`.\n", 1),
+        }
+        for case_name, mutated in mutations.items():
+            with self.subTest(case=case_name):
+                with self.assertRaises(ValueError) as ctx:
+                    self.builder.validate_rendered_prompt("fix.md", mutated)
+                self.assertIn("fix.md", str(ctx.exception))
+
+    def test_check_all_detects_crlf_and_missing_inventory_pair(self) -> None:
+        """
+        @brief Verifies `check_all` catches raw-byte CRLF drift and missing inventory pairs.
+        @return {None} No return value.
+        @satisfies DES-023
+        """
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            partials = tmp / "partials"
+            blueprints = tmp / "blueprints"
+            prompts = tmp / "prompts"
+            partials.mkdir()
+            blueprints.mkdir()
+            prompts.mkdir()
+            (partials / "greet.md").write_text("Hello {{WHO}}!\n", encoding="utf-8")
+            (blueprints / "demo.md").write_text(
+                "# Demo\n{{INCLUDE: greet who=\"Agent\"}}\n",
+                encoding="utf-8",
+            )
+            self.builder.build_all(blueprints, partials, prompts)
+
+            # CRLF drift must be caught by raw-bytes comparison.
+            lf_bytes = (prompts / "demo.md").read_bytes()
+            (prompts / "demo.md").write_bytes(lf_bytes.replace(b"\n", b"\r\n"))
+            crlf_drifts = self.builder.check_all(blueprints, partials, prompts)
+            self.assertEqual(len(crlf_drifts), 1)
+            self.assertIn("demo.md", crlf_drifts[0])
+            self.assertIn("CRLF", crlf_drifts[0])
+
+            # Restore LF and verify missing inventory pair fails when expected_prompts is enforced.
+            (prompts / "demo.md").write_bytes(lf_bytes)
+            inv_drifts = self.builder.check_all(
+                blueprints,
+                partials,
+                prompts,
+                expected_prompts=frozenset({"demo.md", "missing_pair.md"}),
+            )
+            self.assertEqual(len(inv_drifts), 1)
+            self.assertIn("missing_pair.md", inv_drifts[0])
+
 
 class Phase2PromptContractsTest(unittest.TestCase):
     """
@@ -620,6 +688,54 @@ class Phase2PromptContractsTest(unittest.TestCase):
                     self.assertNotIn(f"`{token}`", text)
                 self.assertEqual(text.count("%%CONTEXT_FILES%%"), 1)
                 self.assertTrue(text.rstrip().endswith("%%CONTEXT_FILES%%"))
+
+    def test_p_f2_full_diff_reverification_commit_and_no_source_guards(self) -> None:
+        """
+        @brief Verifies P-F2 and P-NEW-1 contract fixes across prompts, partials, and git_commit.
+        @return {None} No return value.
+        @satisfies REQ-020, REQ-029, REQ-032, REQ-097, REQ-109, REQ-112, REQ-132
+        """
+        prompts = _read_all_prompts()
+        git_commit = (_REPO_ROOT / "src" / "instructions" / "git_commit.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("&& echo", git_commit)
+        self.assertIn("git diff --cached --quiet", git_commit)
+        self.assertIn("exit `0`", git_commit)
+        self.assertIn("exit `1`", git_commit)
+        self.assertIn("exit code `> 1`", git_commit)
+        add_pos = git_commit.index("git add <file...>")
+        staged_inspect_pos = git_commit.index("Inspect the staged diff AFTER staging")
+        self.assertLess(add_pos, staged_inspect_pos)
+
+        for name in ("change.md", "new.md", "fix.md", "refactor.md", "cover.md", "implement.md"):
+            text = prompts[name]
+            with self.subTest(code_workflow=name):
+                self.assertIn("git status --porcelain", text)
+                self.assertIn("re-mark any previously `OK` IDs invalidated by the fix as `PENDING`", text)
+                self.assertIn("remains `PENDING` or `FAIL`", text)
+                self.assertIn("NO_SOURCE_CODE_DETECTED", text)
+
+        for name in ("change.md", "new.md", "implement.md"):
+            text = prompts[name]
+            with self.subTest(pre_commit_summary=name):
+                summary_pos = text.index("pre-commit change summary")
+                commit_pos = text.index("%%COMMIT%%")
+                self.assertLess(summary_pos, commit_pos)
+                self.assertIn("preserved pre-commit change summary", text)
+
+    def test_p_f3_new_prompt_protects_preexisting_requirements(self) -> None:
+        """
+        @brief Verifies P-F3 baseline lint guard and delta-only fixes in `new.md`.
+        @return {None} No return value.
+        @satisfies REQ-008, REQ-118, REQ-128, NEW-STP-004
+        """
+        new_text = _read_all_prompts()["new.md"]
+        self.assertIn("run read-only baseline `req-srs-lint({})`", new_text)
+        self.assertIn("pre-existing errors requiring modification of any existing requirement", new_text)
+        self.assertIn("restrict corrective passes strictly to newly added IDs and newly added lines", new_text)
+        self.assertIn("NEVER alter pre-existing requirements", new_text)
+        self.assertIn("already-specified existing requirements", new_text)
 
 
 if __name__ == "__main__":

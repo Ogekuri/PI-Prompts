@@ -58,7 +58,8 @@ In scope: identify uncovered requirement IDs via `req-trace` and audit, implemen
    - Locate mapped tests in %%TEST_PATH%% and author new unit tests for newly covered requirements following `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator & Refactorer modes).
    - Implement ONLY the Implementation Delta in source and tests (minor mechanical adjustments allowed; no scope expansion).
 2. Verify covered requirements, static checks, and unit tests (**Verification Delta**)
-   - Run `req-trace({ ids: [...] })` on all previously `FAIL` IDs and verify each one with tool-backed code evidence (compact pointer for `OK`; full evidence for `FAIL`; exact line ranges from tools, never estimated).
+   - Inspect the complete working-tree delta (`git status --porcelain`, staged and unstaged diffs, renames, deletions, and untracked files) to enumerate every touched file and attribute any inherited changes; block staging/commit on out-of-scope extraneous files or an inherited `%%DOC_PATH%%/REQUIREMENTS.md` delta.
+   - Run `req-trace({ ids: [...] })` on all previously `FAIL` IDs and `req-trace({ file: "<modified-file>" })` for touched files, verifying each in-scope ID with tool-backed code evidence (compact pointer for `OK`; full evidence for `FAIL`; exact line ranges from tools, never estimated).
 {{INCLUDE: static_check_and_test_loop error_prefix="Requirements coverage" test_policy="You MAY fix defects in unit tests newly created in Step 1, but MUST NOT weaken or modify unrelated pre-existing tests to mask implementation regressions." fail_handoff="`/req-cover` (or `/req-fix`)"}}
 {{INCLUDE: workflow_dag_update step_num="3"}}
 4. Update `%%DOC_PATH%%/REFERENCES.md`

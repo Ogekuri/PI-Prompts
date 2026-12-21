@@ -23,13 +23,19 @@ _STANDALONE_GLOB_PATTERNS = (
     "README.md",
     "CHANGELOG.md",
     "TODO.md",
-    "pi-usereq/docs/*.md",
+    "usereq/docs/*.md",
     "src/templates/*.md",
 )
 
 #: @brief Basenames exempt from the level-1 title invariant.
 #: @details Exempts README.md while preserving its no-front-matter invariant.
 _TITLE_EXCLUDED_BASENAMES = ("README.md",)
+
+#: @brief Canonical SRS document path permitting YAML front matter followed by H1.
+_SRS_DOC_REL_PATH = Path("usereq/docs/REQUIREMENTS.md")
+
+#: @brief Marker prefix identifying untouched no-source canonical doc stubs.
+_NO_SOURCE_STUB_MARKER = "<system_directive>"
 
 #: @brief Canonical prompt metadata layout with JSON-compatible YAML strings.
 #: @details Requires distinct ordered fields, folded multiline usage, and title.
@@ -67,28 +73,48 @@ class MarkdownDocumentLayoutTest(unittest.TestCase):
     def test_documents_start_with_level_one_title(self) -> None:
         """
         @brief Verifies non-exempt non-prompt documents start with a title.
-        @details Checks each selected document's first line for the title marker.
+        @details Checks each selected document's first line for the title marker,
+        verifying YAML-fronted `REQUIREMENTS.md` carries an H1 title after front
+        matter and allowing untouched no-source canonical stubs.
         @return {None} No return value.
         @satisfies DES-006, DES-008
         """
-        for document_path in _collect_standalone_markdown_paths():
+        docs = _collect_standalone_markdown_paths()
+        self.assertTrue(any(p.relative_to(_REPO_ROOT) == _SRS_DOC_REL_PATH for p in docs))
+        for document_path in docs:
+            rel_path = document_path.relative_to(_REPO_ROOT)
             if document_path.name in _TITLE_EXCLUDED_BASENAMES:
                 continue
-            document_lines = document_path.read_text(encoding="utf-8").splitlines()
-            with self.subTest(document=document_path.relative_to(_REPO_ROOT)):
+            document_text = document_path.read_text(encoding="utf-8")
+            document_lines = document_text.splitlines()
+            with self.subTest(document=rel_path):
                 self.assertTrue(document_lines)
-                self.assertTrue(document_lines[0].startswith("# "))
+                if rel_path == _SRS_DOC_REL_PATH and document_text.startswith("---\n"):
+                    parts = document_text.split("\n---\n", 1)
+                    self.assertEqual(len(parts), 2)
+                    body_lines = [ln for ln in parts[1].splitlines() if ln.strip()]
+                    self.assertTrue(body_lines and body_lines[0].startswith("# "))
+                elif rel_path.parts[:2] == ("usereq", "docs") and document_lines[0].startswith(
+                    _NO_SOURCE_STUB_MARKER
+                ):
+                    self.assertIn("NO_SOURCE_CODE_DETECTED", document_text)
+                else:
+                    self.assertTrue(document_lines[0].startswith("# "))
 
     def test_documents_omit_yaml_front_matter(self) -> None:
         """
         @brief Verifies selected non-prompt documents omit YAML front matter.
-        @details Checks initial bytes for the front-matter delimiter.
+        @details Checks initial bytes for the front-matter delimiter, permitting
+        the canonical SRS document (`usereq/docs/REQUIREMENTS.md`).
         @return {None} No return value.
         @satisfies DES-006
         """
         for document_path in _collect_standalone_markdown_paths():
+            rel_path = document_path.relative_to(_REPO_ROOT)
+            if rel_path == _SRS_DOC_REL_PATH:
+                continue
             document_text = document_path.read_text(encoding="utf-8")
-            with self.subTest(document=document_path.relative_to(_REPO_ROOT)):
+            with self.subTest(document=rel_path):
                 self.assertFalse(document_text.startswith("---\n"))
 
     def test_prompts_have_required_front_matter(self) -> None:

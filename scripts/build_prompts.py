@@ -28,6 +28,47 @@ _PARTIALS_DIR = _REPO_ROOT / "src" / "partials"
 #: @brief Directory containing generated self-contained bundled prompts.
 _PROMPTS_DIR = _REPO_ROOT / "src" / "prompts"
 
+#: @brief Exact canonical set of 15 bundled prompt filenames.
+#: @satisfies DES-023, REQ-001, REQ-016
+EXPECTED_PROMPT_NAMES = frozenset(
+    {
+        "analyze.md",
+        "change.md",
+        "check.md",
+        "cover.md",
+        "create.md",
+        "fix.md",
+        "flowchart.md",
+        "implement.md",
+        "new.md",
+        "readme.md",
+        "recreate.md",
+        "refactor.md",
+        "renumber.md",
+        "workflow.md",
+        "write.md",
+    }
+)
+
+#: @brief Canonical prompts requiring exactly one `%%ARGS%%` placeholder.
+_ARGS_REQUIRED_PROMPTS = frozenset(
+    {
+        "analyze.md",
+        "change.md",
+        "check.md",
+        "cover.md",
+        "fix.md",
+        "implement.md",
+        "new.md",
+        "readme.md",
+        "refactor.md",
+        "write.md",
+    }
+)
+
+#: @brief Canonical read-only prompts forbidding `%%COMMIT%%`.
+_READ_ONLY_PROMPTS = frozenset({"analyze.md", "check.md"})
+
 #: @brief Exact allowlist of installation-time `%%...%%` placeholders.
 #: @satisfies REQ-017
 ALLOWED_PLACEHOLDERS = frozenset(
@@ -82,14 +123,23 @@ ALLOWED_TOOLS = frozenset(
 #: @brief Regex matching standalone include directives in prompt blueprints.
 _INCLUDE_RE = re.compile(r"^\{\{INCLUDE:\s*([a-z0-9_]+)(?:\s+(.*))?\}\}$")
 
-#: @brief Regex matching unresolved template tokens.
-_UNRESOLVED_VAR_RE = re.compile(r"\{\{[A-Z0-9_]+\}\}")
+#: @brief Regex matching any unresolved or leftover `{{...}}` template directive.
+_UNRESOLVED_VAR_RE = re.compile(r"\{\{[^{}\r\n]+\}\}")
 
-#: @brief Regex matching installation-time placeholder tokens.
-_PLACEHOLDER_RE = re.compile(r"%%[A-Z0-9_]+%%")
+#: @brief Regex matching any `%%...%%` placeholder-like token (including malformed/lowercase).
+_PLACEHOLDER_RE = re.compile(r"%%[^%\r\n\s]+%%")
 
-#: @brief Regex matching tool references in backticks (`req-...`).
-_TOOL_TOKEN_RE = re.compile(r"`(req-[a-z][a-z0-9-]*)`")
+#: @brief Regex matching backticked tool references (`req-...`), excluding `/req-...` slash commands.
+_TOOL_TOKEN_RE = re.compile(r"`(req-[a-z0-9-]+)`")
+
+#: @brief Regex matching bare or backticked tool-call invocations (`req-...(...)`), excluding `/req-...`.
+_TOOL_CALL_RE = re.compile(r"(?<![/a-zA-Z0-9_-])(req-[a-z0-9-]+)\s*\(")
+
+#: @brief Regex matching the Pre-Execution Tool Availability Check declaration line.
+_PRE_EXEC_LINE_RE = re.compile(
+    r"Before any workflow activity, verify from the session's declared tool list "
+    r"\(without invoking mutating tools\) that (?P<tools>.+) are registered and accessible\."
+)
 
 #: @brief Slash command names that legitimately start with `req-` inside `/req-...`.
 _SLASH_COMMANDS = frozenset(
@@ -265,34 +315,61 @@ def render_blueprint(
     return rendered
 
 
+def _is_forbidden_tool_prohibition_line(line: str) -> bool:
+    """
+    @brief Identifies the REQ-100/REQ-101 forbidden-config prohibition clause.
+    @details Exempts the canonical prohibition against modifying `~/.config/pi-usereq`
+    to make `req-static-check` pass from declared-tool usage checks on prompts that
+    do not invoke `req-static-check`.
+    @param line {str} Single rendered prompt line.
+    @return {bool} True when the line is the canonical REQ-100/REQ-101 prohibition clause.
+    @satisfies REQ-100, REQ-101, REQ-127
+    """
+    return (
+        "~/.config/pi-usereq" in line
+        and "NEVER modify" in line
+        and "`req-static-check`" in line
+    )
+
+
 def validate_rendered_prompt(prompt_name: str, content: str) -> None:
     """
-    @brief Validates formatting, placeholder, and tool invariants on rendered output.
-    @details Checks zero unresolved `{{...}}` markers, zero tab characters, exact
-    `%%...%%` placeholder allowlist, `%%ARGS%% <= 1`, `%%COMMIT%% <= 1`, absence
-    of inline-backticked block/path placeholders (`%%COMMIT%%`,
-    `%%GUIDELINES_FILES%%`, `%%SRC_PATHS%%`, `%%TEST_PATH%%`), absence of legacy
-    tool references, and verified pi-usereq tool names.
+    @brief Validates formatting, placeholder, placement, and tool invariants on rendered output.
+    @details Checks zero leftover `{{...}}` markers, zero CR/CRLF or TAB characters,
+    exact `%%...%%` placeholder allowlist (rejecting malformed/lowercase tokens),
+    profile-specific cardinality and terminal `## Context Files` placement for
+    canonical prompts, absence of inline-backticked block/path placeholders,
+    absence of legacy/bogus tool references, slash-command vs tool separation,
+    and declared-vs-used tool consistency (exempting REQ-100/REQ-101 prohibition).
     Complexity: O(N) over content length N.
     @param prompt_name {str} Prompt filename for error diagnostics.
     @param content {str} Rendered Markdown content.
     @return {None} No return value.
     @throws ValueError If any static prompt invariant is violated.
-    @satisfies DES-004, REQ-017, REQ-032, REQ-034, REQ-124, REQ-125
+    @satisfies DES-004, REQ-017, REQ-032, REQ-034, REQ-035, REQ-039, REQ-124, REQ-125, REQ-127
     """
+    if "\r" in content:
+        raise ValueError(f"{prompt_name}: contains forbidden CR/CRLF line ending")
     unresolved = _UNRESOLVED_VAR_RE.findall(content)
     if unresolved:
-        raise ValueError(f"{prompt_name}: unresolved template markers {unresolved}")
+        raise ValueError(f"{prompt_name}: unresolved or leftover template directive {unresolved}")
     if "\t" in content:
         raise ValueError(f"{prompt_name}: contains forbidden TAB character")
     placeholders = set(_PLACEHOLDER_RE.findall(content))
     unknown_placeholders = sorted(placeholders - ALLOWED_PLACEHOLDERS)
     if unknown_placeholders:
-        raise ValueError(f"{prompt_name}: unknown placeholders {unknown_placeholders}")
-    if content.count("%%ARGS%%") > 1:
+        raise ValueError(
+            f"{prompt_name}: malformed or unknown placeholders {unknown_placeholders}"
+        )
+    args_count = content.count("%%ARGS%%")
+    commit_count = content.count("%%COMMIT%%")
+    context_count = content.count("%%CONTEXT_FILES%%")
+    if args_count > 1:
         raise ValueError(f"{prompt_name}: contains more than one %%ARGS%% placeholder")
-    if content.count("%%COMMIT%%") > 1:
+    if commit_count > 1:
         raise ValueError(f"{prompt_name}: contains more than one %%COMMIT%% placeholder")
+    if context_count > 1:
+        raise ValueError(f"{prompt_name}: contains more than one %%CONTEXT_FILES%% placeholder")
     for token in _FORBIDDEN_BACKTICKED_PLACEHOLDERS:
         if f"`{token}`" in content:
             raise ValueError(
@@ -302,11 +379,74 @@ def validate_rendered_prompt(prompt_name: str, content: str) -> None:
         raise ValueError(f"{prompt_name}: forbidden reference to nonexistent tool git-status")
     if re.search(r"\breq\s+--[a-z]", content):
         raise ValueError(f"{prompt_name}: forbidden legacy CLI parameter 'req --...'")
+
     for match in _TOOL_TOKEN_RE.finditer(content):
         token = match.group(1)
-        if token in ALLOWED_TOOLS or token in _SLASH_COMMANDS:
-            continue
-        raise ValueError(f"{prompt_name}: unverified tool token `{token}`")
+        if token not in ALLOWED_TOOLS:
+            raise ValueError(
+                f"{prompt_name}: unverified tool token `{token}` "
+                "(workflow slash commands must use `/req-...`)"
+            )
+    for match in _TOOL_CALL_RE.finditer(content):
+        token = match.group(1)
+        if token not in ALLOWED_TOOLS:
+            raise ValueError(f"{prompt_name}: unverified tool invocation `{token}(...)`")
+
+    if prompt_name in EXPECTED_PROMPT_NAMES:
+        expected_args = 1 if prompt_name in _ARGS_REQUIRED_PROMPTS else 0
+        if args_count != expected_args:
+            raise ValueError(
+                f"{prompt_name}: expected %%ARGS%% count {expected_args}, found {args_count}"
+            )
+        expected_commit = 0 if prompt_name in _READ_ONLY_PROMPTS else 1
+        if commit_count != expected_commit:
+            raise ValueError(
+                f"{prompt_name}: expected %%COMMIT%% count {expected_commit}, found {commit_count}"
+            )
+        if context_count != 1:
+            raise ValueError(
+                f"{prompt_name}: expected %%CONTEXT_FILES%% count 1, found {context_count}"
+            )
+        ctx_heading = "\n## Context Files\n"
+        ctx_idx = content.rfind(ctx_heading)
+        if ctx_idx == -1:
+            raise ValueError(f"{prompt_name}: missing terminal `## Context Files` section")
+        before_ctx = content[:ctx_idx]
+        after_ctx = content[ctx_idx + len(ctx_heading) :]
+        if "%%CONTEXT_FILES%%" in before_ctx:
+            raise ValueError(
+                f"{prompt_name}: %%CONTEXT_FILES%% appears outside terminal `## Context Files` section"
+            )
+        if re.search(r"^##\s+", after_ctx, re.MULTILINE):
+            raise ValueError(
+                f"{prompt_name}: `## Context Files` section is not terminal"
+            )
+        if not content.rstrip("\n").endswith("%%CONTEXT_FILES%%"):
+            raise ValueError(
+                f"{prompt_name}: must end with %%CONTEXT_FILES%% in terminal `## Context Files` section"
+            )
+
+        pre_exec_match = _PRE_EXEC_LINE_RE.search(content)
+        if pre_exec_match is None:
+            raise ValueError(
+                f"{prompt_name}: missing Pre-Execution Tool Availability Check declaration"
+            )
+        declared_tools = set(_TOOL_TOKEN_RE.findall(pre_exec_match.group("tools")))
+        unknown_declared = sorted(declared_tools - ALLOWED_TOOLS)
+        if unknown_declared:
+            raise ValueError(
+                f"{prompt_name}: unverified tools in Pre-Execution declaration {unknown_declared}"
+            )
+        for line in content.splitlines():
+            if _is_forbidden_tool_prohibition_line(line):
+                continue
+            line_tools = set(_TOOL_TOKEN_RE.findall(line)) | set(_TOOL_CALL_RE.findall(line))
+            undeclared = sorted(line_tools - declared_tools)
+            if undeclared:
+                raise ValueError(
+                    f"{prompt_name}: tool(s) {undeclared} used in prompt body but not "
+                    f"declared in Pre-Execution Tool Availability Check ({sorted(declared_tools)})"
+                )
 
 
 def collect_blueprints(blueprints_dir: Path = _BLUEPRINTS_DIR) -> list[Path]:
@@ -319,29 +459,58 @@ def collect_blueprints(blueprints_dir: Path = _BLUEPRINTS_DIR) -> list[Path]:
     return sorted(blueprints_dir.glob("*.md"))
 
 
+def _resolve_expected_prompts(
+    blueprints_dir: Path,
+    expected_prompts: frozenset[str] | None,
+) -> frozenset[str] | None:
+    """
+    @brief Resolves the canonical prompt inventory set for build/check runs.
+    @param blueprints_dir {Path} Blueprint directory under inspection.
+    @param expected_prompts {frozenset[str] | None} Explicit override or None.
+    @return {frozenset[str] | None} Expected prompt filenames when inventory check applies.
+    @satisfies DES-023
+    """
+    if expected_prompts is not None:
+        return expected_prompts
+    if blueprints_dir.resolve() == _BLUEPRINTS_DIR.resolve():
+        return EXPECTED_PROMPT_NAMES
+    return None
+
+
 def build_all(
     blueprints_dir: Path = _BLUEPRINTS_DIR,
     partials_dir: Path = _PARTIALS_DIR,
     prompts_dir: Path = _PROMPTS_DIR,
+    expected_prompts: frozenset[str] | None = None,
 ) -> list[Path]:
     """
     @brief Renders and writes every bundled prompt file deterministically.
     @param blueprints_dir {Path} Blueprint source directory.
     @param partials_dir {Path} Partial blocks directory.
     @param prompts_dir {Path} Output directory for generated prompts.
+    @param expected_prompts {frozenset[str] | None} Optional exact inventory to enforce.
     @return {list[Path]} Paths of written prompt files.
-    @throws ValueError If no blueprints exist or rendering fails validation.
+    @throws ValueError If no blueprints exist, inventory mismatches, or rendering fails validation.
     @satisfies DES-023
     """
     blueprints = collect_blueprints(blueprints_dir)
     if not blueprints:
         raise ValueError(f"No prompt blueprints found in {blueprints_dir}")
+    inventory = _resolve_expected_prompts(blueprints_dir, expected_prompts)
+    if inventory is not None:
+        blueprint_names = {path.name for path in blueprints}
+        missing = sorted(inventory - blueprint_names)
+        unexpected = sorted(blueprint_names - inventory)
+        if missing:
+            raise ValueError(f"Missing expected prompt blueprint(s): {missing}")
+        if unexpected:
+            raise ValueError(f"Unexpected prompt blueprint(s): {unexpected}")
     prompts_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     for blueprint in blueprints:
         rendered = render_blueprint(blueprint, partials_dir=partials_dir)
         target = prompts_dir / blueprint.name
-        target.write_text(rendered, encoding="utf-8", newline="\n")
+        target.write_bytes(rendered.encode("utf-8"))
         written.append(target)
     return written
 
@@ -350,14 +519,16 @@ def check_all(
     blueprints_dir: Path = _BLUEPRINTS_DIR,
     partials_dir: Path = _PARTIALS_DIR,
     prompts_dir: Path = _PROMPTS_DIR,
+    expected_prompts: frozenset[str] | None = None,
 ) -> list[str]:
     """
     @brief Verifies every generated prompt matches its blueprint + partials byte-for-byte.
-    @details Detects missing prompts, stale/drifted prompts, and orphaned prompt files
-    lacking a corresponding blueprint.
+    @details Enforces exact expected inventory when applicable, detects missing
+    prompts, raw-byte/CRLF drift, and orphaned prompt files lacking a blueprint.
     @param blueprints_dir {Path} Blueprint source directory.
     @param partials_dir {Path} Partial blocks directory.
     @param prompts_dir {Path} Output directory containing generated prompts.
+    @param expected_prompts {frozenset[str] | None} Optional exact inventory to enforce.
     @return {list[str]} List of drift diagnostic messages (empty when clean).
     @satisfies DES-023
     """
@@ -367,6 +538,14 @@ def check_all(
     blueprint_names = {path.name for path in blueprints}
     existing_names = {path.name for path in sorted(prompts_dir.glob("*.md"))}
     drifts: list[str] = []
+    inventory = _resolve_expected_prompts(blueprints_dir, expected_prompts)
+    if inventory is not None:
+        for missing_bp in sorted(inventory - blueprint_names):
+            drifts.append(f"Missing expected prompt blueprint: {blueprints_dir / missing_bp}")
+        for unexpected_bp in sorted(blueprint_names - inventory):
+            drifts.append(
+                f"Unexpected prompt blueprint outside inventory: {blueprints_dir / unexpected_bp}"
+            )
     for extra in sorted(existing_names - blueprint_names):
         drifts.append(f"Orphan prompt without blueprint: {prompts_dir / extra}")
     for blueprint in blueprints:
@@ -375,9 +554,18 @@ def check_all(
         if not target.is_file():
             drifts.append(f"Missing generated prompt: {target}")
             continue
-        actual = target.read_text(encoding="utf-8")
-        if actual != expected:
-            drifts.append(f"Drift detected in {target}; run scripts/build_prompts.py --build")
+        actual_bytes = target.read_bytes()
+        expected_bytes = expected.encode("utf-8")
+        if actual_bytes != expected_bytes:
+            if actual_bytes.replace(b"\r\n", b"\n") == expected_bytes:
+                drifts.append(
+                    f"CRLF line-ending drift detected in {target}; "
+                    "run scripts/build_prompts.py --build"
+                )
+            else:
+                drifts.append(
+                    f"Drift detected in {target}; run scripts/build_prompts.py --build"
+                )
     return drifts
 
 

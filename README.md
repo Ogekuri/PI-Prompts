@@ -20,7 +20,7 @@
 
 <p align="center">
 <strong>The <u>prompts</u> for <strong>useReq/req</strong> project.</strong><br>
-This repository maintains the prompt set in `src/prompts/`, the documentation templates in `src/templates/`, and the reusable instruction snippets in `src/instructions/` used by the useReq SRS-driven workflow, which enforces the deterministic process `Requirements -> Design -> Implementation -> Verification`.
+This repository maintains the generated prompt set in `src/prompts/` (composed from `scripts/prompts_src/` and `src/partials/` via `scripts/build_prompts.py`), the documentation templates in `src/templates/`, the reusable instruction snippets in `src/instructions/`, and the v1 cross-repository contract manifest `pi-prompts-contract.json` used by the useReq SRS-driven workflow (`Requirements -> Design -> Implementation -> Verification`).
 </p>
 
 <p align="center">
@@ -38,47 +38,49 @@ This repository maintains the prompt set in `src/prompts/`, the documentation te
 
 # Feature Highlights
 
-A prompt-only repository: no executable application is bundled, and every asset is a Markdown artifact consumed by SRS-driven agent workflows.
+A prompt-and-template repository with a deterministic standard-library Python composer and offline contract verifier: no runtime application is bundled, and every published asset is a Markdown artifact or the `pi-prompts-contract.json` manifest consumed by SRS-driven agent workflows.
 
-- Prompt catalog with 15 task-specialized prompt cards in `src/prompts/` for SRS-driven workflows (`Requirements -> Design -> Implementation -> Verification`).
-- Every bundled prompt/template document starts with a level-1 title and omits YAML front matter.
-- Shared shell-safety contract across prompts: linear commands only, explicit option termination for `rg`/`git grep` patterns that start with `-`/`--`, and no substitution-based shell composition.
-- Reusable templates in `src/templates/` for SRS authoring, HDT test authoring, and Doxygen-style source documentation.
-- Reusable instruction snippets in `src/instructions/`: the canonical commit-workflow block injected via `%%COMMIT%%` and the git read-only restriction block inlined into read-only prompts.
+- Prompt catalog with 15 task-specialized prompt cards in `src/prompts/` (14 active `prompt` workflows plus `renumber.md` retained as `legacy` fallback) composed deterministically from `scripts/prompts_src/*.md` and `src/partials/*.md` via `scripts/build_prompts.py`.
+- Bundled prompts under `src/prompts/` begin with YAML front matter (`description`, `argument-hint`, `version`, `compatibility.pi-usereq: "%%PIUSEREQVERSION%%"`, multiline folded `usage`) followed by a level-1 title; standalone templates under `src/templates/` start directly with a level-1 title and omit YAML front matter.
+- Structured for small-parameter LLMs in 1M context windows (`<= 40,000` characters per prompt) with upfront Workflow Contract tables, compact decision tables, minimal fenced `ok`/`error` `result@1` JSON examples, 2-action session-scoped `req-verification` (`status`/`record`), and `host-commit@1` delivery.
+- Shared shell-safety contract across prompts: linear commands only, explicit option termination (`--`) for `rg`/`git grep` patterns starting with `-`/`--`, and no substitution-based shell composition.
+- Four reusable templates in `src/templates/`: `Agentic_Text_Authoring_Guidance.md`, `Document_Source_Code_in_Doxygen_Style.md`, `HDT_Test_Authoring_Guide.md`, and `Requirements_Template.md`.
+- Two reusable instruction snippets in `src/instructions/`: `git_commit.md` (injected via `%%COMMIT%%` under `host-commit@1` for provenance verification and `commit_message` delivery) and `git_read-only.md` (injected via `%%COMMIT%%` into mutating workflows when `AUTO_GIT_COMMIT=disable` to forbid git mutations while keeping working-tree edits intact).
+- Root `pi-prompts-contract.json` (schema v1, capabilities `core@1`, `result@1`, `verification@1`, `host-commit@1`) records SHA-256 hashes of all published assets and the 15 workflow profiles for offline verification.
 - Guideline files for `%%GUIDELINES_FILES%%` are resolved from the host project at installation time; none are bundled in this repository.
-- Tag-driven release workflow publishes versioned prompt/template assets from `src/` on GitHub-hosted `ubuntu-latest` runners with a Node24-or-later runtime.
+- Tag-driven release workflow validates `origin/master` ancestry (`git merge-base --is-ancestor`), prompt drift, contract manifest, unit tests, and tag-version alignment before publishing `src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json` (excluding `src/partials/*`) on GitHub-hosted `ubuntu-latest` runners with a Node24-or-later runtime.
 
 # Quick Start
 
 Bring-up follows the flow Install -> Configure -> Execute.
 
-1. **Install:** clone this repository (or download a release bundle) and keep it versioned alongside your useReq project.
-2. **Configure:** copy the prompts from `src/prompts/`, the templates from `src/templates/`, and — when your installation substitutes `%%COMMIT%%` — the snippets from `src/instructions/` into your target installation paths.
+1. **Install:** clone this repository (or download a GitHub Release bundle containing `src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json`) and keep it versioned alongside your useReq project.
+2. **Configure:** copy the prompts from `src/prompts/`, the templates from `src/templates/`, the snippets from `src/instructions/`, and `pi-prompts-contract.json` into your target installation paths (or verify offline via `scripts/build_prompts.py --check-contract`).
 3. **Execute:** select the prompt that matches the task type (see the [User's Guide](#users-guide) prompt catalog) and provide only the request details required by that workflow.
 
 # Requirements
 
 - A Git client to clone and version this repository alongside the host project.
-- A prompt-host runtime that renders the bundled Markdown prompts and orchestrates repository validation, worktree isolation, and merge handling (for example, PI-useReq/pi-usereq); this repository bundles no executable code.
+- A prompt-host runtime that renders the bundled Markdown prompts and orchestrates repository validation, worktree isolation, tool gates (`req-verification`), and host commits (`host-commit@1`), such as PI-useReq (`minPiUseReq: 0.113.0` for `result@1`, `verification@1`, and `host-commit@1`).
 - GitHub-hosted `ubuntu-latest` runners with a Node24-or-later JavaScript runtime, required only to execute the release automation when publishing a release.
-- Python 3.8 or later (standard library only) to run the repository unit tests.
+- Python 3.10 or later (standard library only) to run `scripts/build_prompts.py` and the repository unit tests.
 - No third-party runtime libraries are required.
 
 # User's Guide
 
 ## Install
 
-1. Clone this repository, or download the `src/**/*` asset bundle attached to a GitHub Release for a tagged version (`v<major>.<minor>.<patch>`).
+1. Clone this repository, or download the published release assets (`src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json`) attached to a GitHub Release for a tagged version (`v<major>.<minor>.<patch>`).
 2. Copy the required prompt files from `src/prompts/` into your target prompt installation path.
 3. Copy the required templates from `src/templates/` into your target docs/template installation path.
-4. Copy the instruction snippets from `src/instructions/` when your installation substitutes `%%COMMIT%%`; the read-only restriction block is inlined verbatim into read-only prompts.
-5. Keep installation-time placeholders preserved exactly (see [Advanced Configuration](#advanced-configuration)); guideline files for `%%GUIDELINES_FILES%%` come from your host project, not from this repository.
+4. Copy the instruction snippets from `src/instructions/` for host-side `%%COMMIT%%` injection (`git_commit.md` when `AUTO_GIT_COMMIT=enable`; `git_read-only.md` when `AUTO_GIT_COMMIT=disable`).
+5. Copy `pi-prompts-contract.json` when your host performs offline SHA-256 and capability verification; keep installation-time placeholders preserved exactly (see [Advanced Configuration](#advanced-configuration)). Guideline files for `%%GUIDELINES_FILES%%` come from your host project, not from this repository.
 
 ## Execute
 
 - Select prompts by their documented purpose and scope; prompts are intentionally specialized and non-interchangeable.
 - Provide the change request text plus the canonical documentation set of the host project (`usereq/docs/` with `REQUIREMENTS.md`, `WORKFLOW.md`, `REFERENCES.md`).
-- Read-only prompts (`analyze`, `check`) never modify tracked files; all other workflows end with a staged, targeted commit.
+- Read-only prompts (`analyze`, `check`) never modify tracked files; mutating workflows verify `req-verification` / scope gates and emit `commit_message` in the validated `result@1` JSON for host-managed commit (`host-commit@1`).
 
 ## Advanced Configuration
 
@@ -88,20 +90,22 @@ Bring-up follows the flow Install -> Configure -> Execute.
   - `%%CONTEXT_FILES%%`
   - `%%DOC_PATH%%`
   - `%%GUIDELINES_FILES%%`
+  - `%%PIUSEREQVERSION%%`
   - `%%PROMPT%%`
   - `%%SRC_PATHS%%`
   - `%%TEMPLATE_PATH%%`
   - `%%TEST_PATH%%`
-- `%%DOC_PATH%%` points at the host project canonical docs directory (for example `usereq/docs/`); `REFERENCES.md` is generated by the `references-generation` tool, not by a bundled prompt.
-- Adding or removing prompt/template files requires an explicit change request with a corresponding `REQUIREMENTS.md` update.
+- `%%DOC_PATH%%` points at the host project canonical docs directory (for example `usereq/docs/`); `REFERENCES.md` is generated by the `req-references` tool, not by a bundled prompt.
+- Auditing workflows (`check`, `change`, `new`, `fix`, `cover`, `implement`, `refactor`) declare the session-scoped 2-action `req-verification` tool (`status` and `record`) to track requirement verdicts and host tool gates.
+- Adding or removing prompt/template files requires an explicit change request with a corresponding `usereq/docs/REQUIREMENTS.md` update and regeneration via `python3 -B scripts/build_prompts.py --build --contract`.
 
 ## Prompt Catalog
 
 | Prompt | Purpose | Select when |
 | --- | --- | --- |
-| `analyze` | Produce an analysis report. | You need read-only investigation and structured evidence output. |
+| `analyze` | Produce a read-only analysis report and multi-intent routing. | You need read-only investigation, structured evidence, and dependency-ordered follow-up commands. |
 | `change` | Update requirements and implement corresponding changes. | Existing requirement behavior must change (non-additive edits in `REQUIREMENTS.md`). |
-| `check` | Run the requirements check. | You need requirement-by-requirement compliance audit without implementation edits. |
+| `check` | Run the Full-SRS requirements check. | You need requirement-by-requirement compliance audit (`req-verification`, `req-srs-lint`, `req-static-check`) without edits or test execution. |
 | `cover` | Cover uncovered existing requirements. | Requirements are already defined and only minimal implementation deltas are needed for uncovered IDs. |
 | `create` | Draft SRS from existing source code. | Implementation exists and you must bootstrap/update `REQUIREMENTS.md` from code evidence. |
 | `fix` | Fix a defect without changing requirements. | Behavior is incorrect relative to existing requirements and must be restored. |
@@ -111,13 +115,13 @@ Bring-up follows the flow Install -> Configure -> Execute.
 | `readme` | Align root `README.md` with implementation evidence. | Only user-facing README coverage must be updated from external interface evidence. |
 | `recreate` | Reorganize and update SRS from source evidence. | You must rewrite SRS structure while preserving existing IDs and optionally appending new IDs. |
 | `refactor` | Optimize internals without requirement changes. | Internal maintainability/performance improvements are required without user-visible behavior changes. |
-| `renumber` | Renumber SRS requirement IDs deterministically. | You need deterministic ID renumbering and internal cross-reference updates only. |
+| `renumber` | Renumber SRS requirement IDs deterministically (`legacy`). | Retained for legacy hosts; `PI-useReq >= 0.112` executes `/req-renumber` natively without an agent. |
 | `workflow` | Generate `WORKFLOW.md` from source code. | You need runtime execution model documentation regeneration only. |
 | `write` | Draft SRS from user request text. | No authoritative implementation exists; requirements must be drafted directly from user intent. |
 
 ## Uninstall
 
-1. Remove the prompt, template, and instruction files copied into the host project installation paths during Install.
+1. Remove the prompt, template, instruction, and contract manifest files copied into the host project installation paths during Install.
 2. Delete the cloned repository directory.
 3. No registry entries, caches, or other persistent artifacts are created by this repository.
 
@@ -127,11 +131,16 @@ Bring-up follows the flow Install -> Configure -> Execute.
 
 ```text
 ├── .github/workflows/release-markdown.yml   # tag-triggered release automation (Node24-or-later runners)
+├── pi-prompts-contract.json                 # deterministic v1 cross-repository contract manifest & SHA-256 index
+├── scripts/
+│   ├── build_prompts.py                     # deterministic prompt composer, drift checker, and contract generator/verifier
+│   └── prompts_src/                         # 15 prompt composition blueprints referencing src/partials/*.md
 ├── src/
-│   ├── prompts/                             # 15 task-specialized prompt cards
-│   ├── templates/                           # SRS, HDT test, and Doxygen authoring guides
-│   └── instructions/                        # commit-workflow and git read-only snippets
-├── tests/                                   # standard-library Python unit tests
+│   ├── prompts/                             # 15 generated self-contained prompt cards (with YAML front matter)
+│   ├── partials/                            # 7 canonical reusable prompt partials (source-only, excluded from releases)
+│   ├── templates/                           # 4 standalone authoring guides (Agentic Text, Doxygen, HDT Tests, SRS)
+│   └── instructions/                        # host-commit@1 delivery (git_commit.md) and git read-only (git_read-only.md) snippets
+├── tests/                                   # standard-library Python unit and contract test suites
 └── usereq/docs/                             # canonical SRS set: REQUIREMENTS, WORKFLOW, REFERENCES
 ```
 
@@ -139,27 +148,31 @@ Bring-up follows the flow Install -> Configure -> Execute.
 
 | Template | Purpose | How it works |
 | --- | --- | --- |
-| `src/templates/Document_Source_Code_in_Doxygen_Style.md` | Source-code documentation standard. | Enforces LLM-native Doxygen output with mandatory tag taxonomy and full symbol coverage rules. |
-| `src/templates/HDT_Test_Authoring_Guide.md` | Unit-test authoring standard. | Defines Generator/Refactorer modes, deterministic HDT constraints, and fixed artifact output order. |
-| `src/templates/Requirements_Template.md` | SRS authoring template. | Defines RFC 2119-only requirement writing rules, stable requirement IDs, and canonical SRS section structure. |
+| `src/templates/Agentic_Text_Authoring_Guidance.md` | Agentic instruction authoring standard. | Governs creation, review, and update of LLM-consumed prompts, skills, and instruction documents. |
+| `src/templates/Document_Source_Code_in_Doxygen_Style.md` | Source-code documentation standard. | Enforces tiered LLM-native Doxygen output (Tier 1 full docs, Tier 2 `@brief`), Section 4 tag taxonomy, and Markdown prompt exemptions. |
+| `src/templates/HDT_Test_Authoring_Guide.md` | Unit-test authoring standard. | Defines Generator/Refactorer modes, deterministic HDT constraints, and isolated temp-dir testing rules. |
+| `src/templates/Requirements_Template.md` | SRS authoring template. | Defines RFC 2119-only requirement writing rules, stable requirement IDs, depth-3 subsections, and `/req-renumber` governance. |
 
 ## Bundled Instruction Snippets
 
 | Instruction | Purpose |
 | --- | --- |
-| `src/instructions/git_commit.md` | Canonical commit-workflow block injected through `%%COMMIT%%` into committing prompts. |
-| `src/instructions/git_read-only.md` | Git read-only restriction block inlined verbatim into read-only prompts. |
+| `src/instructions/git_commit.md` | Canonical `host-commit@1` delivery block injected through `%%COMMIT%%` into mutating prompts when `AUTO_GIT_COMMIT=enable` (verifies `req-verification` readiness and provenance, emits `commit_message` in the final JSON, and forbids shell `git add`/`git commit`). |
+| `src/instructions/git_read-only.md` | Git read-only restriction block injected through `%%COMMIT%%` into mutating workflows when `AUTO_GIT_COMMIT=disable`, forbidding git state-mutating commands while preserving authorized working-tree edits. |
 
 ## Release Process
 
-1. Push a tag matching `v<major>.<minor>.<patch>` on the `master` branch.
-2. The release workflow verifies the tag is on `master`, generates the changelog, and publishes `src/**/*` as release assets.
-3. All workflow jobs run on GitHub-hosted `ubuntu-latest` runners with a Node24-or-later JavaScript runtime; no Node20 fallback or transitional forcing variables are used.
+1. Push a tag matching `v<major>.<minor>.<patch>` whose commit is an ancestor of `origin/master`.
+2. The `check-branch` job verifies exact ancestry via `git merge-base --is-ancestor "${GITHUB_SHA}" origin/master`.
+3. The `build-release` job runs `scripts/build_prompts.py --check`, `scripts/build_prompts.py --check-contract`, `python3 -B -m unittest discover -s tests -t tests -v`, verifies tag version alignment against `pi-prompts-contract.json` and all prompt front matter, builds the changelog, and uploads only `src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json` (never `src/partials/*`).
+4. All workflow jobs run on GitHub-hosted `ubuntu-latest` runners with a Node24-or-later JavaScript runtime; no Node20 fallback or transitional forcing variables are used.
 
-## Running the Tests
+## Building & Running the Tests
 
 ```bash
-python3 -m unittest discover -s tests -t tests
+python3 -B scripts/build_prompts.py --build --contract
+python3 -B scripts/build_prompts.py --check --check-contract
+python3 -B -m unittest discover -s tests -t tests -v
 ```
 
 ## Changelog

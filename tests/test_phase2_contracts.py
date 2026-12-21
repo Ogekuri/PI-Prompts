@@ -26,9 +26,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 #: @brief Path to the deterministic prompt builder script.
 _BUILD_SCRIPT_PATH = _REPO_ROOT / "scripts" / "build_prompts.py"
 
-#: @brief Path to root `README.md` defining the canonical release version.
-_README_PATH = _REPO_ROOT / "README.md"
-
 #: @brief Path to `.galias.conf` defining release version-bump rules.
 _GALIAS_CONF_PATH = _REPO_ROOT / ".galias.conf"
 
@@ -40,12 +37,6 @@ _PARTIALS_DIR = _REPO_ROOT / "src" / "partials"
 
 #: @brief Directory containing generated self-contained bundled prompts.
 _PROMPTS_DIR = _REPO_ROOT / "src" / "prompts"
-
-#: @brief Regex extracting the canonical SemVer from root `README.md` title.
-_README_VERSION_RE = re.compile(
-    r"^# PI-Prompts / pi-prompts \((\d+\.\d+\.\d+)\)$",
-    re.MULTILINE,
-)
 
 #: @brief Required canonical partial filenames under `src/partials/`.
 _EXPECTED_PARTIALS = (
@@ -188,22 +179,6 @@ def _load_build_module() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def _read_expected_version() -> str:
-    """
-    @brief Extracts the canonical release version from root `README.md`.
-    @details Parses the level-1 `# PI-Prompts / pi-prompts (<version>)` heading
-    so prompt version tests track `.galias.conf` release bumps automatically.
-    @return {str} SemVer string declared in `README.md`.
-    @throws ValueError If the version heading is absent from `README.md`.
-    @satisfies DES-023, REQ-125
-    """
-    readme_text = _README_PATH.read_text(encoding="utf-8")
-    match = _README_VERSION_RE.search(readme_text)
-    if match is None:
-        raise ValueError(f"Unable to parse version heading from {_README_PATH}")
-    return match.group(1)
 
 
 def _read_all_blueprints() -> dict[str, str]:
@@ -545,27 +520,20 @@ class Phase2PromptContractsTest(unittest.TestCase):
 
     def test_version_and_formatting_invariants(self) -> None:
         """
-        @brief Verifies README-synced version metadata, zero tabs, and placeholder/tool compliance.
-        @details Derives the expected version dynamically from `README.md` and
-        asserts all 15 blueprints and all 15 generated prompts match it while
-        satisfying `validate_rendered_prompt`.
+        @brief Verifies blueprint/prompt parity, zero tabs, and placeholder/tool compliance without static version checks.
+        @details Asserts all 15 blueprints and all 15 generated prompts match by name
+        and satisfy `validate_rendered_prompt`.
         @return {None} No return value.
         @satisfies DES-004, DES-023, REQ-017, REQ-032, REQ-124, REQ-125
         """
         builder = _load_build_module()
-        expected_version = _read_expected_version()
-        expected_version_line = f'version: "{expected_version}"'
         blueprints = _read_all_blueprints()
         prompts = _read_all_prompts()
         self.assertEqual(len(blueprints), 15)
         self.assertEqual(len(prompts), 15)
         self.assertEqual(set(blueprints.keys()), set(prompts.keys()))
-        for name, text in blueprints.items():
-            with self.subTest(blueprint=name):
-                self.assertIn(expected_version_line, text)
         for name, text in prompts.items():
             with self.subTest(prompt=name):
-                self.assertIn(expected_version_line, text)
                 self.assertIn("## Behavior", text)
                 builder.validate_rendered_prompt(name, text)
 

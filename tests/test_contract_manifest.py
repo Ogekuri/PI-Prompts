@@ -202,6 +202,22 @@ class ContractManifestTest(unittest.TestCase):
             symlink_errors = self.builder.validate_contract(manifest_path, tmp_src)
             self.assertTrue(any("Symlink" in err or "symlink" in err for err in symlink_errors))
 
+    def test_validate_contract_skips_static_prompt_version_alignment(self) -> None:
+        """
+        @brief Verifies offline validator allows differing valid SemVer promptVersion without static version checks.
+        @return {None} No return value.
+        @satisfies REQ-125, REQ-137
+        """
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            tmp_src = tmp / "src"
+            _copy_published_src(tmp_src)
+            manifest = self.builder.build_contract_manifest(tmp_src)
+            manifest["promptVersion"] = "9.9.9"
+            manifest_path = tmp / "different_version.json"
+            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            self.assertEqual(self.builder.validate_contract(manifest_path, tmp_src), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -184,6 +184,7 @@ class ReleaseWorkflowRuntimeTest(unittest.TestCase):
             "if: needs.check-branch.outputs.is_master == 'true'",
             'git merge-base --is-ancestor "${GITHUB_SHA}" origin/master',
             "python3 -B scripts/build_prompts.py --check",
+            "python3 -B scripts/build_prompts.py --contract",
             "python3 -B scripts/build_prompts.py --check-contract",
             "python3 -B -m unittest discover -s tests -t tests -v",
             'mode: "COMMIT"',
@@ -207,6 +208,8 @@ class ReleaseWorkflowRuntimeTest(unittest.TestCase):
         self.assertNotIn("git branch -r --contains", workflow_text)
         self.assertNotIn("files: src/**/*", workflow_text)
         self.assertNotIn("src/partials/*", workflow_text)
+        self.assertNotIn("TAG_VERSION", workflow_text)
+        self.assertNotIn("front-matter version does not match tag", workflow_text)
 
     def test_ancestry_gate_distinguishes_master_from_off_branch_and_master_fix(self) -> None:
         """
@@ -262,9 +265,9 @@ class ReleaseWorkflowRuntimeTest(unittest.TestCase):
                 0,
             )
 
-    def test_release_candidate_validation_catches_mixed_versions_drift_omission_and_partials(self) -> None:
+    def test_release_candidate_validation_catches_drift_omission_and_excludes_partials(self) -> None:
         """
-        @brief Verifies release checks catch mixed versions, prompt drift, omitted files, and exclude partials.
+        @brief Verifies release checks catch prompt drift and omitted files while excluding partials.
         @return {None} No return value.
         @satisfies ACT-003, REQ-125, REQ-135, REQ-137
         """
@@ -293,12 +296,6 @@ class ReleaseWorkflowRuntimeTest(unittest.TestCase):
             self.assertTrue(
                 builder.check_all(tmp_bp, tmp_src / "partials", tmp_src / "prompts", builder.EXPECTED_PROMPT_NAMES)
             )
-            self.assertTrue(builder.validate_contract(manifest_path, tmp_src))
-            fix_prompt.write_bytes(original_fix)
-
-            # Mixed prompt front-matter version fails contract check
-            mixed_fix = original_fix.decode("utf-8").replace('version: "0.16.1"', 'version: "0.15.0"', 1)
-            fix_prompt.write_bytes(mixed_fix.encode("utf-8"))
             self.assertTrue(builder.validate_contract(manifest_path, tmp_src))
             fix_prompt.write_bytes(original_fix)
 

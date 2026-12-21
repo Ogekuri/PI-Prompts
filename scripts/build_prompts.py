@@ -1385,8 +1385,8 @@ def validate_contract(
     @details Verifies schema version, SemVer formatting, capability allowlist,
     exact sorted regular file inventory under `prompts/`, `instructions/`, and
     `templates/` (rejecting symlinks, path traversal, extra/missing files, and
-    SHA-256 drift), front-matter version alignment, and exact 15-workflow profile
-    structure without network access or disk writes.
+    SHA-256 drift), and exact 15-workflow profile structure without static
+    version alignment checks, network access, or disk writes.
     @param manifest_path {Path} Path to `pi-prompts-contract.json`.
     @param src_dir {Path} Path to `src/` directory containing published assets.
     @return {list[str]} List of diagnostic errors (empty when valid).
@@ -1532,17 +1532,6 @@ def validate_contract(
     disk_file_set = {entry["path"] for entry in disk_assets}
     for extra_on_disk in sorted(disk_file_set - manifest_file_set):
         errors.append(f"{manifest_path}: unexpected unindexed asset on disk: {extra_on_disk!r}")
-
-    if isinstance(prompt_version, str) and _SEMVER_RE.match(prompt_version):
-        try:
-            actual_prompt_version = _extract_prompt_version(src_dir / "prompts")
-            if actual_prompt_version != prompt_version:
-                errors.append(
-                    f"{manifest_path}: promptVersion {prompt_version!r} does not match "
-                    f"prompt front-matter version {actual_prompt_version!r}"
-                )
-        except ValueError as exc:
-            errors.append(f"{manifest_path}: {exc}")
 
     workflows_val = data["workflows"]
     expected_workflow_keys = {

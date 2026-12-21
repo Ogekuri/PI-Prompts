@@ -292,7 +292,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-122**: MUST standardize repository write-boundary prose to `active repository directory` and toolchain guidance to prefer `uv`, fall back to `.venv`, and use project-standard commands across bundled prompts.
 - **REQ-123**: MUST enforce define-once DAG call-trace expansion with compact reuse references and single-line role descriptions at most 120 characters across `WORKFLOW.md` generation and update steps.
 - **REQ-124**: MUST eliminate stray tab characters, theatrical hyperbole, misplaced copy-pasted rules, and unverified task-list tool assumptions across all bundled prompts.
-- **REQ-125**: MUST restrict every tool name referenced in bundled prompts to the verified pi-usereq tool whitelist and synchronize prompt front-matter version across blueprints, rendered prompts, contract manifest, and README.md from one canonical version source.
+- **REQ-125**: MUST restrict every tool name referenced in bundled prompts to the verified pi-usereq tool whitelist and MUST NOT perform static release-version checks inside project scripts, tests, or CI workflows.
 - **REQ-126**: MUST describe `%%DOC_PATH%%/REFERENCES.md` in `Source Code Analysis Toolkit` as compact per-file symbol tables (`Symbol | Kind | Vis | Lines | Brief | Satisfies`) without `@details` or `## Symbol Index`, ending with `## Requirement Traceability Index`.
 - **REQ-127**: MUST enforce exact per-prompt Pre-Execution Tool Availability Check lists matching each workflow's declared tools (including `req-verification` on `check`, `new`, `change`, `fix`, `refactor`, `cover`, and `implement`).
 - **REQ-128**: MUST run `req-srs-lint` immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md` in `write.md`, `create.md`, `recreate.md`, `change.md`, and `new.md`, allowing at most 2 corrective passes before aborting with `result` set to `error`.
@@ -304,7 +304,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-134**: MUST emit `schemaVersion` 1, stable `X.Y.Z` `promptVersion` and `minPiUseReq`, sorted `capabilities`, sorted `files` entries, and sorted `workflows` entries in `pi-prompts-contract.json`.
 - **REQ-135**: MUST list in `files` exclusively sorted regular files under `prompts/`, `instructions/`, and `templates/` with POSIX relative paths, role, and lowercase 64-hex SHA-256 hashes, excluding `partials/`, `scripts/`, and the manifest itself.
 - **REQ-136**: MUST list in `workflows` all 15 PI-Prompts workflows (14 `prompt` and `renumber` as `legacy`) with `file`, `input`, `requiredDocs`, `tools`, `placeholders`, `writes`, `resultFields`, and `allowedNext`, omitting native commands and parameter schemas.
-- **REQ-137**: MUST reject in offline contract verification any schema mismatch, invalid SemVer, SHA-256 drift, missing or unexpected file, duplicate entry, path traversal (`..`), symlink, missing profile, or unverified tool.
+- **REQ-137**: MUST reject in offline contract verification any schema mismatch, invalid SemVer syntax, SHA-256 drift, missing or unexpected file, duplicate entry, path traversal (`..`), symlink, missing profile, or unverified tool without static version checks.
 
 ### 3.3 Analyze Prompt
 - **ANZ-CTX-001**: MUST define the `## Purpose` section to instruct evidence-backed reasoning grounded in the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), runtime model (`%%DOC_PATH%%/WORKFLOW.md`), references (`%%DOC_PATH%%/REFERENCES.md`), and implementation, enabling downstream LLM Agents to select the correct follow-up workflow.
@@ -579,7 +579,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 ### 3.20 Runtime and Automation
 - **ACT-001**: MUST run every GitHub Actions workflow job in this repository on Node24 or later and MUST NOT define Node20 fallback or transitional Node24-forcing environment overrides.
 - **ACT-002**: MUST pin every JavaScript-based action reference in project workflows to a version whose declared runtime is Node24 or later.
-- **ACT-003**: MUST gate tag-triggered releases with exact origin/master ancestry (`git merge-base --is-ancestor`), run prompt/contract checks, unit tests, and tag-version alignment, and upload only `src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json`.
+- **ACT-003**: MUST gate tag-triggered releases with exact origin/master ancestry (`git merge-base --is-ancestor`), regenerate and verify `pi-prompts-contract.json`, run prompt checks and unit tests without static version checks, and upload only `src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json`.
 - **ACT-004**: MUST restrict workflow jobs to GitHub-hosted `ubuntu-latest` runners, excluding Node24-incompatible targets such as macOS 13.4-or-lower and ARM32.
 
 ### 3.21 Agentic Text Authoring Guidance

@@ -124,6 +124,7 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 - **DES-022**: MUST maintain shared prompt sections under `src/partials/` (`iteration_economy.md`, `analysis_toolkit.md`, `json_output_contract.md`, `execution_directives.md`, `workflow_dag_update.md`, `conflict_table.md`, `static_check_and_test_loop.md`).
 - **DES-023**: MUST provide `scripts/build_prompts.py` to deterministically build and verify self-contained `src/prompts/*.md` files from `src/partials/` and `scripts/prompts_src/` with zero drift.
 - **DES-024**: MUST eliminate redundant wording across `Absolute Rules`, `Execution Protocol`, `Source Code Analysis Toolkit`, and `Steps` so all 15 bundled prompts total fewer than 70,000 tokens without losing normative constraints.
+- **DES-025**: MUST maintain a deterministic root `pi-prompts-contract.json` manifest (schemaVersion 1) generated and verified offline by `scripts/build_prompts.py` from centralized workflow profiles and bundled asset hashes.
 
 Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 
@@ -299,6 +300,11 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-130**: MUST use `req-test` as the primary unit-test runner in `change.md`, `new.md`, `fix.md`, `cover.md`, `implement.md`, and `refactor.md`, falling back to `bash` only when inapplicable with justification in `verification_delta`.
 - **REQ-131**: MUST use `req-trace` to inspect requirement coverage, uncovered IDs, orphan `@satisfies` tags, and diff-impacted requirements in `analyze.md`, `check.md`, `change.md`, `new.md`, `fix.md`, `cover.md`, `implement.md`, and `refactor.md`.
 - **REQ-132**: MUST instruct `change.md`, `new.md`, and `implement.md` in Present results to emit `/req-readme` in `next_commands` when user-visible interfaces change and `/req-flowchart` when `FLOWCHART.md` exists and primary execution flows change.
+- **REQ-133**: MUST extend `scripts/build_prompts.py` with `--contract` and `--check-contract` flags plus an importable `validate_contract` verifier without altering `--build` or `--check` behavior.
+- **REQ-134**: MUST emit `schemaVersion` 1, stable `X.Y.Z` `promptVersion` and `minPiUseReq`, sorted `capabilities`, sorted `files` entries, and sorted `workflows` entries in `pi-prompts-contract.json`.
+- **REQ-135**: MUST list in `files` exclusively sorted regular files under `prompts/`, `instructions/`, and `templates/` with POSIX relative paths, role, and lowercase 64-hex SHA-256 hashes, excluding `partials/`, `scripts/`, and the manifest itself.
+- **REQ-136**: MUST list in `workflows` all 15 PI-Prompts workflows (14 `prompt` and `renumber` as `legacy`) with `file`, `input`, `requiredDocs`, `tools`, `placeholders`, `writes`, `resultFields`, and `allowedNext`, omitting native commands and parameter schemas.
+- **REQ-137**: MUST reject in offline contract verification any schema mismatch, invalid SemVer, SHA-256 drift, missing or unexpected file, duplicate entry, path traversal (`..`), symlink, missing profile, or unverified tool.
 
 ### 3.3 Analyze Prompt
 - **ANZ-CTX-001**: MUST define the `## Purpose` section to instruct evidence-backed reasoning grounded in the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), runtime model (`%%DOC_PATH%%/WORKFLOW.md`), references (`%%DOC_PATH%%/REFERENCES.md`), and implementation, enabling downstream LLM Agents to select the correct follow-up workflow.

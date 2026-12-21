@@ -16,6 +16,7 @@
 !/.github/workflows/**/*.yaml
 !/.gitignore
 !/.galias.conf
+!pi-prompts-contract.json
 !README.md
 !CHANGELOG.md
 !WORKFLOW.md

@@ -12,11 +12,13 @@ Complexity: O(N * M) over N prompt blueprints and M partial directives.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 import shlex
 import sys
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 #: @brief Repository root resolved from this script's location.
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +31,66 @@ _PARTIALS_DIR = _REPO_ROOT / "src" / "partials"
 
 #: @brief Directory containing generated self-contained bundled prompts.
 _PROMPTS_DIR = _REPO_ROOT / "src" / "prompts"
+
+#: @brief Root `src/` directory containing bundled release assets.
+_SRC_DIR = _REPO_ROOT / "src"
+
+#: @brief Canonical path for the generated root contract manifest.
+_CONTRACT_PATH = _REPO_ROOT / "pi-prompts-contract.json"
+
+#: @brief Contract manifest schema version (frozen v1).
+CONTRACT_SCHEMA_VERSION = 1
+
+#: @brief Minimum compatible PI-useReq SemVer for this contract bundle.
+CONTRACT_MIN_PI_USEREQ = "0.112.1"
+
+#: @brief Active cross-repository capabilities declared by this prompt bundle.
+CONTRACT_CAPABILITIES: tuple[str, ...] = ("core@1",)
+
+#: @brief Valid capability identifiers recognized by contract schema v1.
+_ALLOWED_CAPABILITIES = frozenset(
+    {
+        "core@1",
+        "result@1",
+        "verification@1",
+        "host-commit@1",
+    }
+)
+
+#: @brief Mapping of published `src/` subdirectories to manifest file roles.
+_PUBLISHED_ASSET_DIRS: tuple[tuple[str, str], ...] = (
+    ("instructions", "instruction"),
+    ("prompts", "prompt"),
+    ("templates", "template"),
+)
+
+#: @brief Allowed `writes` scope categories in contract schema v1.
+_ALLOWED_WRITES = frozenset(
+    {
+        "none",
+        "srs-only",
+        "docs-only",
+        "code-and-docs",
+        "srs-code-and-docs",
+        "readme-only",
+        "flowchart-only",
+        "workflow-only",
+    }
+)
+
+#: @brief Allowed `input` modes in contract schema v1.
+_ALLOWED_INPUT_MODES = frozenset({"required", "optional", "none"})
+
+#: @brief Regex matching strict stable SemVer (`X.Y.Z` without `v` prefix).
+_SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+
+#: @brief Regex matching lowercase 64-hex SHA-256 digest.
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+#: @brief Regex extracting YAML front-matter `version` from a prompt file.
+_FRONTMATTER_VERSION_RE = re.compile(
+    r'\A---\n(?:[^\n]*\n)*?version:\s*"(\d+\.\d+\.\d+)"\n'
+)
 
 #: @brief Exact allowlist of installation-time `%%...%%` placeholders.
 #: @satisfies REQ-017
@@ -1075,30 +1137,502 @@ def check_all(
     return drifts
 
 
+def _extract_prompt_version(prompts_dir: Path) -> str:
+    """
+    @brief Extracts and verifies the single uniform SemVer across all bundled prompts.
+    @param prompts_dir {Path} Directory containing bundled `*.md` prompt files.
+    @return {str} Uniform stable SemVer (`X.Y.Z`).
+    @throws ValueError If any prompt lacks valid front-matter version or versions diverge.
+    @satisfies DES-025, REQ-134
+    """
+    versions: set[str] = set()
+    prompt_files = sorted(prompts_dir.glob("*.md"))
+    if not prompt_files:
+        raise ValueError(f"No prompt files found in {prompts_dir}")
+    for prompt_file in prompt_files:
+        text = prompt_file.read_text(encoding="utf-8")
+        match = _FRONTMATTER_VERSION_RE.match(text)
+        if match is None:
+            raise ValueError(f"{prompt_file.name}: missing valid SemVer front-matter version")
+        versions.add(match.group(1))
+    if len(versions) != 1:
+        raise ValueError(f"Inconsistent prompt front-matter versions: {sorted(versions)}")
+    return next(iter(versions))
+
+
+def _sha256_file(path: Path) -> str:
+    """
+    @brief Computes lowercase hex SHA-256 digest of a file's raw bytes.
+    @param path {Path} File path to hash.
+    @return {str} 64-character lowercase hexadecimal SHA-256 digest.
+    @satisfies REQ-135
+    """
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _collect_published_assets(src_dir: Path) -> list[dict[str, str]]:
+    """
+    @brief Scans published asset directories (`instructions`, `prompts`, `templates`) deterministically.
+    @details Rejects symlinks and excludes `partials/`, `scripts/`, and any root files.
+    @param src_dir {Path} Source directory containing published asset folders.
+    @return {list[dict[str, str]]} Lexicographically sorted list of `{path, role, sha256}` dicts.
+    @throws ValueError If a required asset directory is missing or contains a symlink.
+    @satisfies DES-025, REQ-135, REQ-137
+    """
+    src_resolved = src_dir.resolve()
+    entries: list[dict[str, str]] = []
+    for subdir_name, role in _PUBLISHED_ASSET_DIRS:
+        subdir = src_dir / subdir_name
+        if subdir.is_symlink():
+            raise ValueError(f"Symlink asset directory forbidden: {subdir}")
+        if not subdir.is_dir():
+            raise ValueError(f"Missing published asset directory: {subdir}")
+        for item in sorted(subdir.rglob("*")):
+            if item.is_symlink():
+                raise ValueError(f"Symlink asset forbidden: {item}")
+            if item.is_dir():
+                continue
+            if not item.is_file():
+                raise ValueError(f"Non-regular asset file forbidden: {item}")
+            resolved_item = item.resolve()
+            try:
+                resolved_item.relative_to(src_resolved)
+            except ValueError as exc:
+                raise ValueError(f"Asset escapes source directory: {item}") from exc
+            rel_posix = item.relative_to(src_dir).as_posix()
+            entries.append(
+                {
+                    "path": rel_posix,
+                    "role": role,
+                    "sha256": _sha256_file(item),
+                }
+            )
+    entries.sort(key=lambda entry: entry["path"])
+    return entries
+
+
+def build_contract_manifest(
+    src_dir: Path = _SRC_DIR,
+    min_pi_usereq: str = CONTRACT_MIN_PI_USEREQ,
+    capabilities: tuple[str, ...] = CONTRACT_CAPABILITIES,
+) -> dict[str, Any]:
+    """
+    @brief Builds the deterministic v1 `pi-prompts-contract.json` manifest dictionary.
+    @details Derives `promptVersion` from bundled prompt front matter, hashes all
+    published `prompts/`, `instructions/`, and `templates/` regular files, and
+    serializes all 15 centralized `WORKFLOW_PROFILES` in deterministic sorted order.
+    @param src_dir {Path} Source directory containing `prompts/`, `instructions/`, `templates/`.
+    @param min_pi_usereq {str} Minimum compatible PI-useReq SemVer.
+    @param capabilities {tuple[str, ...]} Declared cross-repository capability tokens.
+    @return {dict[str, Any]} Complete v1 contract manifest object.
+    @throws ValueError If registry or asset invariants fail.
+    @satisfies DES-025, REQ-133, REQ-134, REQ-135, REQ-136
+    """
+    validate_profile_registry()
+    if not _SEMVER_RE.match(min_pi_usereq):
+        raise ValueError(f"Invalid minPiUseReq SemVer: {min_pi_usereq!r}")
+    prompt_version = _extract_prompt_version(src_dir / "prompts")
+    files = _collect_published_assets(src_dir)
+    workflows: list[dict[str, Any]] = []
+    for profile in sorted(WORKFLOW_PROFILES.values(), key=lambda p: p.name):
+        workflows.append(
+            {
+                "name": profile.name,
+                "kind": profile.kind,
+                "file": profile.rel_file,
+                "input": profile.input_mode,
+                "requiredDocs": list(profile.required_docs),
+                "tools": list(profile.tools),
+                "placeholders": profile.placeholders,
+                "writes": profile.writes,
+                "resultFields": list(profile.result_fields),
+                "allowedNext": list(profile.allowed_next),
+            }
+        )
+    return {
+        "schemaVersion": CONTRACT_SCHEMA_VERSION,
+        "promptVersion": prompt_version,
+        "minPiUseReq": min_pi_usereq,
+        "capabilities": list(capabilities),
+        "files": files,
+        "workflows": workflows,
+    }
+
+
+def write_contract_manifest(
+    manifest_path: Path = _CONTRACT_PATH,
+    src_dir: Path = _SRC_DIR,
+    min_pi_usereq: str = CONTRACT_MIN_PI_USEREQ,
+    capabilities: tuple[str, ...] = CONTRACT_CAPABILITIES,
+) -> Path:
+    """
+    @brief Writes the deterministic formatted `pi-prompts-contract.json` manifest to disk.
+    @param manifest_path {Path} Target output path for `pi-prompts-contract.json`.
+    @param src_dir {Path} Source directory containing published assets.
+    @param min_pi_usereq {str} Minimum compatible PI-useReq SemVer.
+    @param capabilities {tuple[str, ...]} Declared capability tokens.
+    @return {Path} Written manifest path.
+    @satisfies DES-025, REQ-133, REQ-134
+    """
+    manifest = build_contract_manifest(
+        src_dir=src_dir,
+        min_pi_usereq=min_pi_usereq,
+        capabilities=capabilities,
+    )
+    serialized = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+    manifest_path.write_bytes(serialized.encode("utf-8"))
+    return manifest_path
+
+
+def _has_symlink_component(root: Path, rel_parts: tuple[str, ...]) -> bool:
+    """
+    @brief Checks whether any path component under `root` is a symbolic link.
+    @param root {Path} Base directory path.
+    @param rel_parts {tuple[str, ...]} Relative POSIX path segments.
+    @return {bool} True if any traversed path segment is a symlink.
+    @satisfies REQ-137
+    """
+    current = root
+    for part in rel_parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
+def validate_contract(
+    manifest_path: Path = _CONTRACT_PATH,
+    src_dir: Path = _SRC_DIR,
+) -> list[str]:
+    """
+    @brief Validates a `pi-prompts-contract.json` manifest offline against disk assets and profiles.
+    @details Verifies schema version, SemVer formatting, capability allowlist,
+    exact sorted regular file inventory under `prompts/`, `instructions/`, and
+    `templates/` (rejecting symlinks, path traversal, extra/missing files, and
+    SHA-256 drift), front-matter version alignment, and exact 15-workflow profile
+    structure without network access or disk writes.
+    @param manifest_path {Path} Path to `pi-prompts-contract.json`.
+    @param src_dir {Path} Path to `src/` directory containing published assets.
+    @return {list[str]} List of diagnostic errors (empty when valid).
+    @satisfies DES-025, REQ-133, REQ-134, REQ-135, REQ-136, REQ-137
+    """
+    errors: list[str] = []
+    if manifest_path.is_symlink():
+        return [f"Manifest file must not be a symlink: {manifest_path}"]
+    if not manifest_path.is_file():
+        return [f"Missing contract manifest: {manifest_path}"]
+
+    try:
+        raw_text = manifest_path.read_bytes().decode("utf-8")
+        data = json.loads(raw_text)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return [f"Invalid JSON manifest {manifest_path}: {exc}"]
+
+    if not isinstance(data, dict):
+        return [f"{manifest_path}: root value must be a JSON object"]
+
+    expected_top_keys = {
+        "schemaVersion",
+        "promptVersion",
+        "minPiUseReq",
+        "capabilities",
+        "files",
+        "workflows",
+    }
+    actual_top_keys = set(data.keys())
+    if actual_top_keys != expected_top_keys:
+        missing_keys = sorted(expected_top_keys - actual_top_keys)
+        extra_keys = sorted(actual_top_keys - expected_top_keys)
+        if missing_keys:
+            errors.append(f"{manifest_path}: missing top-level keys {missing_keys}")
+        if extra_keys:
+            errors.append(f"{manifest_path}: unexpected top-level keys {extra_keys}")
+        return errors
+
+    schema_version = data["schemaVersion"]
+    if type(schema_version) is not int or schema_version != CONTRACT_SCHEMA_VERSION:
+        errors.append(
+            f"{manifest_path}: schemaVersion must be integer {CONTRACT_SCHEMA_VERSION}, "
+            f"got {schema_version!r}"
+        )
+
+    prompt_version = data["promptVersion"]
+    if not isinstance(prompt_version, str) or not _SEMVER_RE.match(prompt_version):
+        errors.append(f"{manifest_path}: invalid promptVersion SemVer {prompt_version!r}")
+
+    min_pi_usereq = data["minPiUseReq"]
+    if not isinstance(min_pi_usereq, str) or not _SEMVER_RE.match(min_pi_usereq):
+        errors.append(f"{manifest_path}: invalid minPiUseReq SemVer {min_pi_usereq!r}")
+
+    capabilities = data["capabilities"]
+    if not isinstance(capabilities, list) or not capabilities:
+        errors.append(f"{manifest_path}: capabilities must be a non-empty list")
+    else:
+        seen_caps: set[str] = set()
+        for cap in capabilities:
+            if not isinstance(cap, str) or cap not in _ALLOWED_CAPABILITIES:
+                errors.append(f"{manifest_path}: unknown capability {cap!r}")
+            elif cap in seen_caps:
+                errors.append(f"{manifest_path}: duplicate capability {cap!r}")
+            else:
+                seen_caps.add(cap)
+        if "core@1" not in seen_caps:
+            errors.append(f"{manifest_path}: capabilities must include 'core@1'")
+
+    files_val = data["files"]
+    role_by_prefix = {subdir: role for subdir, role in _PUBLISHED_ASSET_DIRS}
+    manifest_file_paths: list[str] = []
+    manifest_file_set: set[str] = set()
+    src_resolved = src_dir.resolve()
+
+    if not isinstance(files_val, list) or not files_val:
+        errors.append(f"{manifest_path}: files must be a non-empty list")
+    else:
+        for idx, entry in enumerate(files_val):
+            if not isinstance(entry, dict) or set(entry.keys()) != {"path", "role", "sha256"}:
+                errors.append(f"{manifest_path}: files[{idx}] must have keys path, role, sha256")
+                continue
+            rel_path = entry["path"]
+            role = entry["role"]
+            sha256_hex = entry["sha256"]
+            if not isinstance(rel_path, str) or not rel_path:
+                errors.append(f"{manifest_path}: files[{idx}].path must be a non-empty string")
+                continue
+            if (
+                rel_path.startswith("/")
+                or "\\" in rel_path
+                or rel_path == "pi-prompts-contract.json"
+            ):
+                errors.append(f"{manifest_path}: unsafe or disallowed file path {rel_path!r}")
+                continue
+            parts = tuple(rel_path.split("/"))
+            if any(part in ("", ".", "..") for part in parts):
+                errors.append(f"{manifest_path}: path traversal or invalid segments in {rel_path!r}")
+                continue
+            prefix = parts[0]
+            if prefix not in role_by_prefix:
+                errors.append(f"{manifest_path}: disallowed asset directory in {rel_path!r}")
+                continue
+            if role != role_by_prefix[prefix]:
+                errors.append(
+                    f"{manifest_path}: file {rel_path!r} role {role!r} "
+                    f"does not match expected {role_by_prefix[prefix]!r}"
+                )
+            if not isinstance(sha256_hex, str) or not _SHA256_RE.match(sha256_hex):
+                errors.append(f"{manifest_path}: invalid sha256 for {rel_path!r}")
+            if rel_path in manifest_file_set:
+                errors.append(f"{manifest_path}: duplicate file entry {rel_path!r}")
+                continue
+            manifest_file_set.add(rel_path)
+            manifest_file_paths.append(rel_path)
+
+            if _has_symlink_component(src_dir, parts):
+                errors.append(f"{manifest_path}: symlink forbidden at {rel_path!r}")
+                continue
+            target = src_dir.joinpath(*parts)
+            if not target.is_file():
+                errors.append(f"{manifest_path}: referenced asset missing on disk: {rel_path!r}")
+                continue
+            try:
+                target.resolve().relative_to(src_resolved)
+            except ValueError:
+                errors.append(f"{manifest_path}: asset escapes source directory: {rel_path!r}")
+                continue
+            actual_sha = _sha256_file(target)
+            if actual_sha != sha256_hex:
+                errors.append(
+                    f"{manifest_path}: sha256 mismatch for {rel_path!r} "
+                    f"(expected {sha256_hex}, actual {actual_sha})"
+                )
+
+        if manifest_file_paths != sorted(manifest_file_paths):
+            errors.append(f"{manifest_path}: files[] must be sorted lexicographically by path")
+
+    try:
+        disk_assets = _collect_published_assets(src_dir)
+    except ValueError as exc:
+        errors.append(f"{manifest_path}: {exc}")
+        disk_assets = []
+    disk_file_set = {entry["path"] for entry in disk_assets}
+    for extra_on_disk in sorted(disk_file_set - manifest_file_set):
+        errors.append(f"{manifest_path}: unexpected unindexed asset on disk: {extra_on_disk!r}")
+
+    if isinstance(prompt_version, str) and _SEMVER_RE.match(prompt_version):
+        try:
+            actual_prompt_version = _extract_prompt_version(src_dir / "prompts")
+            if actual_prompt_version != prompt_version:
+                errors.append(
+                    f"{manifest_path}: promptVersion {prompt_version!r} does not match "
+                    f"prompt front-matter version {actual_prompt_version!r}"
+                )
+        except ValueError as exc:
+            errors.append(f"{manifest_path}: {exc}")
+
+    workflows_val = data["workflows"]
+    expected_workflow_keys = {
+        "name",
+        "kind",
+        "file",
+        "input",
+        "requiredDocs",
+        "tools",
+        "placeholders",
+        "writes",
+        "resultFields",
+        "allowedNext",
+    }
+    profiles_by_name = {p.name: p for p in WORKFLOW_PROFILES.values()}
+    seen_workflows: set[str] = set()
+    workflow_names_order: list[str] = []
+
+    if not isinstance(workflows_val, list) or not workflows_val:
+        errors.append(f"{manifest_path}: workflows must be a non-empty list")
+    else:
+        for idx, wf in enumerate(workflows_val):
+            if not isinstance(wf, dict) or set(wf.keys()) != expected_workflow_keys:
+                errors.append(f"{manifest_path}: workflows[{idx}] has invalid key set")
+                continue
+            name = wf["name"]
+            if not isinstance(name, str) or not name:
+                errors.append(f"{manifest_path}: workflows[{idx}].name must be a non-empty string")
+                continue
+            if name in seen_workflows:
+                errors.append(f"{manifest_path}: duplicate workflow entry {name!r}")
+                continue
+            seen_workflows.add(name)
+            workflow_names_order.append(name)
+
+            kind = wf["kind"]
+            if kind not in ("prompt", "legacy"):
+                errors.append(f"{manifest_path}: workflow {name!r} has invalid kind {kind!r}")
+
+            wf_file = wf["file"]
+            if wf_file != f"prompts/{name}.md" or wf_file not in manifest_file_set:
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} file {wf_file!r} missing or invalid"
+                )
+
+            if wf["input"] not in _ALLOWED_INPUT_MODES:
+                errors.append(f"{manifest_path}: workflow {name!r} invalid input {wf['input']!r}")
+            if wf["writes"] not in _ALLOWED_WRITES:
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} invalid writes {wf['writes']!r}"
+                )
+
+            tools = wf["tools"]
+            if not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
+                errors.append(f"{manifest_path}: workflow {name!r} tools must be a string list")
+            else:
+                unknown_wf_tools = sorted(set(tools) - ALLOWED_TOOLS)
+                if unknown_wf_tools:
+                    errors.append(
+                        f"{manifest_path}: workflow {name!r} declares unknown tools "
+                        f"{unknown_wf_tools}"
+                    )
+                if len(tools) != len(set(tools)):
+                    errors.append(f"{manifest_path}: workflow {name!r} has duplicate tools")
+
+            allowed_next = wf["allowedNext"]
+            if not isinstance(allowed_next, list) or not all(
+                isinstance(cmd, str) and cmd.startswith("/") and cmd[1:] in _SLASH_COMMANDS
+                for cmd in allowed_next
+            ):
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} has invalid allowedNext entries"
+                )
+
+            profile = profiles_by_name.get(name)
+            if profile is None:
+                errors.append(f"{manifest_path}: unknown workflow profile {name!r}")
+                continue
+            if kind != profile.kind:
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} kind {kind!r} != expected {profile.kind!r}"
+                )
+            if wf["input"] != profile.input_mode:
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} input {wf['input']!r} != {profile.input_mode!r}"
+                )
+            if wf["requiredDocs"] != list(profile.required_docs):
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} requiredDocs mismatch"
+                )
+            if tools != list(profile.tools):
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} tools mismatch"
+                )
+            if wf["placeholders"] != profile.placeholders:
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} placeholders mismatch"
+                )
+            if wf["writes"] != profile.writes:
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} writes mismatch"
+                )
+            if wf["resultFields"] != list(profile.result_fields):
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} resultFields mismatch"
+                )
+            if allowed_next != list(profile.allowed_next):
+                errors.append(
+                    f"{manifest_path}: workflow {name!r} allowedNext mismatch"
+                )
+
+        if workflow_names_order != sorted(workflow_names_order):
+            errors.append(f"{manifest_path}: workflows[] must be sorted lexicographically by name")
+
+        missing_profiles = sorted(set(profiles_by_name.keys()) - seen_workflows)
+        if missing_profiles:
+            errors.append(f"{manifest_path}: missing workflow profile(s): {missing_profiles}")
+
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     """
-    @brief CLI entrypoint supporting `--build` and `--check` modes.
+    @brief CLI entrypoint supporting `--build`, `--check`, `--contract`, and `--check-contract`.
     @param argv {list[str] | None} Optional CLI arguments (defaults to `sys.argv[1:]`).
     @return {int} Exit code 0 on success, 1 on drift or validation error.
-    @satisfies DES-023
+    @satisfies DES-023, DES-025, REQ-133
     """
     parser = argparse.ArgumentParser(
-        description="Build or verify PI-Prompts self-contained Markdown prompts."
+        description="Build or verify PI-Prompts self-contained Markdown prompts and contract manifest."
     )
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
+    parser.add_argument(
         "--build",
         action="store_true",
         help="Generate all src/prompts/*.md files from blueprints and partials.",
     )
-    mode.add_argument(
+    parser.add_argument(
         "--check",
         action="store_true",
         help="Verify src/prompts/*.md files match blueprints and partials with zero drift.",
     )
+    parser.add_argument(
+        "--contract",
+        action="store_true",
+        help="Generate root pi-prompts-contract.json manifest deterministically.",
+    )
+    parser.add_argument(
+        "--check-contract",
+        action="store_true",
+        help="Validate root pi-prompts-contract.json offline against bundled assets and profiles.",
+    )
     args = parser.parse_args(argv)
 
+    if args.build and args.check:
+        print("ERROR: --build and --check cannot be combined.", file=sys.stderr)
+        return 1
+    if args.contract and args.check_contract:
+        print("ERROR: --contract and --check-contract cannot be combined.", file=sys.stderr)
+        return 1
+
+    run_build = args.build or not (args.check or args.contract or args.check_contract)
+
     try:
+        if run_build:
+            written = build_all()
+            print(f"OK: built {len(written)} prompts into {_PROMPTS_DIR}.")
         if args.check:
             drifts = check_all()
             if drifts:
@@ -1106,9 +1640,16 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"ERROR: {message}", file=sys.stderr)
                 return 1
             print(f"OK: {len(collect_blueprints())} prompts verified with zero drift.")
-            return 0
-        written = build_all()
-        print(f"OK: built {len(written)} prompts into {_PROMPTS_DIR}.")
+        if args.contract:
+            manifest_path = write_contract_manifest()
+            print(f"OK: wrote contract manifest to {manifest_path}.")
+        if args.check_contract:
+            contract_errors = validate_contract()
+            if contract_errors:
+                for message in contract_errors:
+                    print(f"ERROR: {message}", file=sys.stderr)
+                return 1
+            print(f"OK: contract manifest {_CONTRACT_PATH} verified with zero errors.")
         return 0
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

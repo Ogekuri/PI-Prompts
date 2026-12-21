@@ -1,0 +1,848 @@
+{
+  "schemaVersion": 1,
+  "promptVersion": "0.16.1",
+  "minPiUseReq": "0.112.1",
+  "capabilities": [
+    "core@1"
+  ],
+  "files": [
+    {
+      "path": "instructions/git_commit.md",
+      "role": "instruction",
+      "sha256": "c7e11498163ff97a1509988d8dda29289aec70bf11cc9948c1774e7006f45ed3"
+    },
+    {
+      "path": "instructions/git_read-only.md",
+      "role": "instruction",
+      "sha256": "b3d50d984ab7161f1fe1fc16aa9ae683225b64aa07bc801a2fe531de9892b3bb"
+    },
+    {
+      "path": "prompts/analyze.md",
+      "role": "prompt",
+      "sha256": "a7fbd8f27d27aa6f91c02d6fb257fa6e9f21ce3bc889a3f34d5854153859e5fc"
+    },
+    {
+      "path": "prompts/change.md",
+      "role": "prompt",
+      "sha256": "bc69439c709b38eb06e29fa8818117667904ac51540ae0aa392c878e6e3d8e87"
+    },
+    {
+      "path": "prompts/check.md",
+      "role": "prompt",
+      "sha256": "c411fdcfef4e8c684b8170be6c9d9a848fee31d6db14fb37ce8f6bb983653606"
+    },
+    {
+      "path": "prompts/cover.md",
+      "role": "prompt",
+      "sha256": "a16d929b4e2559698c9fccb3bd0e400ffd3730378f31d9e8e27c7050a4a604f7"
+    },
+    {
+      "path": "prompts/create.md",
+      "role": "prompt",
+      "sha256": "17d06b276c99dcdfc34158ce6f1bcc927fb719f11ef58b1029a42d96f0cc0eaa"
+    },
+    {
+      "path": "prompts/fix.md",
+      "role": "prompt",
+      "sha256": "3b8a15a19c7b27c046d5f1a71e83ae47c522cba113961752c0b47bcd65ca3214"
+    },
+    {
+      "path": "prompts/flowchart.md",
+      "role": "prompt",
+      "sha256": "2f8d017fefae0f5001c11d1b8b77a9098af8bee7e3eef757e3a78d9c5fc31795"
+    },
+    {
+      "path": "prompts/implement.md",
+      "role": "prompt",
+      "sha256": "494416f1a1d3ee2de2d38f58d013d0d755f2e6edb0decfa481188639eb61a845"
+    },
+    {
+      "path": "prompts/new.md",
+      "role": "prompt",
+      "sha256": "5269811ea2bf88ad9337f247405b8ac1ab49e1ee21f363bb40ef1e56cb97145e"
+    },
+    {
+      "path": "prompts/readme.md",
+      "role": "prompt",
+      "sha256": "48777e68d17f2c2fca7c5958bd0f9649d2efdb0657055fb15c9b31dc08e822ad"
+    },
+    {
+      "path": "prompts/recreate.md",
+      "role": "prompt",
+      "sha256": "ec78e1b1cb31192f207a11900775644e35bbadb1f3f3a8120d9b31e434a62884"
+    },
+    {
+      "path": "prompts/refactor.md",
+      "role": "prompt",
+      "sha256": "39c14b2189580d5c9662df15831df651e7b91b4b73dce4871f2bfab4ee519454"
+    },
+    {
+      "path": "prompts/renumber.md",
+      "role": "prompt",
+      "sha256": "40f6ca0fa0f9e0e931935c354beac2c8c92d93318d79e554bc3e76daf89ffdfd"
+    },
+    {
+      "path": "prompts/workflow.md",
+      "role": "prompt",
+      "sha256": "b383dbb9e68fa76f5772451be85a8a4423f30a317fa5d683b4076e1011dd497d"
+    },
+    {
+      "path": "prompts/write.md",
+      "role": "prompt",
+      "sha256": "8926bcac6641270f59e8eedc0954c972443d5d86383ae2e36b7be70505dc3c6c"
+    },
+    {
+      "path": "templates/Agentic_Text_Authoring_Guidance.md",
+      "role": "template",
+      "sha256": "9e53fca49e61e4e0de5283af30907079fbf1b9ba4feacc6a98fbadc2f75bfb9b"
+    },
+    {
+      "path": "templates/Document_Source_Code_in_Doxygen_Style.md",
+      "role": "template",
+      "sha256": "5ccc274d5bdd61d18281d0de1bc176e70d00d70238473a21739581f3f4399d00"
+    },
+    {
+      "path": "templates/HDT_Test_Authoring_Guide.md",
+      "role": "template",
+      "sha256": "6719c7e070082bb81dcd7bd78cda7e709e5efac197c5bc187d88e128dae384b1"
+    },
+    {
+      "path": "templates/Requirements_Template.md",
+      "role": "template",
+      "sha256": "741cfd1fddc3387f37327cb603fe73092e47e9e0a44820878405bdc93a704a51"
+    }
+  ],
+  "workflows": [
+    {
+      "name": "analyze",
+      "kind": "prompt",
+      "file": "prompts/analyze.md",
+      "input": "required",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 0,
+          "max": 0
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "none",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-fix",
+        "/req-new",
+        "/req-change",
+        "/req-implement",
+        "/req-cover",
+        "/req-refactor",
+        "/req-readme",
+        "/req-workflow",
+        "/req-flowchart",
+        "/req-recreate",
+        "/req-renumber",
+        "/req-write",
+        "/req-create",
+        "/req-check",
+        "/req-references"
+      ]
+    },
+    {
+      "name": "change",
+      "kind": "prompt",
+      "file": "prompts/change.md",
+      "input": "required",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "srs-code-and-docs",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "requirement_delta",
+        "design_delta",
+        "implementation_delta",
+        "verification_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-cover",
+        "/req-fix",
+        "/req-readme",
+        "/req-flowchart"
+      ]
+    },
+    {
+      "name": "check",
+      "kind": "prompt",
+      "file": "prompts/check.md",
+      "input": "optional",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-static-check",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 0,
+          "max": 0
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "none",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "implementation_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-cover",
+        "/req-fix",
+        "/req-change"
+      ]
+    },
+    {
+      "name": "cover",
+      "kind": "prompt",
+      "file": "prompts/cover.md",
+      "input": "optional",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "code-and-docs",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "requirement_delta",
+        "design_delta",
+        "implementation_delta",
+        "verification_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-change",
+        "/req-cover",
+        "/req-fix"
+      ]
+    },
+    {
+      "name": "create",
+      "kind": "prompt",
+      "file": "prompts/create.md",
+      "input": "none",
+      "requiredDocs": [],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-srs-lint",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 0,
+          "max": 0
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "srs-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": []
+    },
+    {
+      "name": "fix",
+      "kind": "prompt",
+      "file": "prompts/fix.md",
+      "input": "required",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "code-and-docs",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "requirement_delta",
+        "design_delta",
+        "implementation_delta",
+        "verification_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-change",
+        "/req-fix",
+        "/req-cover"
+      ]
+    },
+    {
+      "name": "flowchart",
+      "kind": "prompt",
+      "file": "prompts/flowchart.md",
+      "input": "none",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 0,
+          "max": 0
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "flowchart-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": []
+    },
+    {
+      "name": "implement",
+      "kind": "prompt",
+      "file": "prompts/implement.md",
+      "input": "optional",
+      "requiredDocs": [
+        "REQUIREMENTS.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "code-and-docs",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "requirement_delta",
+        "design_delta",
+        "implementation_delta",
+        "verification_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-change",
+        "/req-cover",
+        "/req-fix",
+        "/req-readme",
+        "/req-flowchart"
+      ]
+    },
+    {
+      "name": "new",
+      "kind": "prompt",
+      "file": "prompts/new.md",
+      "input": "required",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-srs-lint",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "srs-code-and-docs",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "requirement_delta",
+        "design_delta",
+        "implementation_delta",
+        "verification_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-change",
+        "/req-cover",
+        "/req-fix",
+        "/req-readme",
+        "/req-flowchart"
+      ]
+    },
+    {
+      "name": "readme",
+      "kind": "prompt",
+      "file": "prompts/readme.md",
+      "input": "optional",
+      "requiredDocs": [
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "readme-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": []
+    },
+    {
+      "name": "recreate",
+      "kind": "prompt",
+      "file": "prompts/recreate.md",
+      "input": "none",
+      "requiredDocs": [
+        "REQUIREMENTS.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-srs-lint",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 0,
+          "max": 0
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "srs-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": []
+    },
+    {
+      "name": "refactor",
+      "kind": "prompt",
+      "file": "prompts/refactor.md",
+      "input": "required",
+      "requiredDocs": [
+        "REQUIREMENTS.md",
+        "WORKFLOW.md",
+        "REFERENCES.md"
+      ],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-srs-lookup",
+        "req-trace",
+        "req-static-check",
+        "req-test",
+        "req-references",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "code-and-docs",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "requirement_delta",
+        "design_delta",
+        "implementation_delta",
+        "verification_delta",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-change",
+        "/req-fix",
+        "/req-cover"
+      ]
+    },
+    {
+      "name": "renumber",
+      "kind": "legacy",
+      "file": "prompts/renumber.md",
+      "input": "none",
+      "requiredDocs": [
+        "REQUIREMENTS.md"
+      ],
+      "tools": [
+        "req-srs-lookup",
+        "req-srs-lint",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 0,
+          "max": 0
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "srs-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": [
+        "/req-refactor",
+        "/req-cover"
+      ]
+    },
+    {
+      "name": "workflow",
+      "kind": "prompt",
+      "file": "prompts/workflow.md",
+      "input": "none",
+      "requiredDocs": [],
+      "tools": [
+        "req-search",
+        "req-files-search",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 0,
+          "max": 0
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "workflow-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": []
+    },
+    {
+      "name": "write",
+      "kind": "prompt",
+      "file": "prompts/write.md",
+      "input": "required",
+      "requiredDocs": [],
+      "tools": [
+        "req-srs-lookup",
+        "req-srs-lint",
+        "req-result-json-validator"
+      ],
+      "placeholders": {
+        "ARGS": {
+          "min": 1,
+          "max": 1
+        },
+        "COMMIT": {
+          "min": 1,
+          "max": 1
+        },
+        "CONTEXT_FILES": {
+          "min": 1,
+          "max": 1,
+          "section": "terminal"
+        }
+      },
+      "writes": "srs-only",
+      "resultFields": [
+        "result",
+        "summary",
+        "outcome",
+        "evidence",
+        "assumptions",
+        "next_workflow",
+        "next_commands"
+      ],
+      "allowedNext": []
+    }
+  ]
+}

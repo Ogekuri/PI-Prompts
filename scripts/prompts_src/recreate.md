@@ -1,7 +1,7 @@
 ---
 description: "Reorganize the SRS from repository evidence while preserving existing requirement IDs."
 argument-hint: "No input required; uses the existing SRS and source."
-version: "0.16.1"
+version: "0.16.2"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

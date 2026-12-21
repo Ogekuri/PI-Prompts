@@ -1,9 +1,27 @@
 # Changelog
 
-## [0.16.1](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.1) - 2026-12-14
+## [0.16.2](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.2) - 2026-12-21
+### ⛰️  Features
+- add v1 pi-prompts-contract.json generator, verifier, and SRS requirements [useReq] *(contract)*
+  Append additive SRS requirements DES-025 and REQ-133..REQ-137 defining the frozen v1 cross-repository contract manifest. Extend scripts/build_prompts.py with --contract, --check-contract, and importable validate_contract verifier; generate root pi-prompts-contract.json (capabilities: core@1, minPiUseReq: 0.112.1) and add offline unit tests in tests/test_contract_manifest.py.
+
 ### 🐛  Bug Fixes
+- harden build validation, audit diffs, commit checks, and new SRS guard [useReq] *(prompts)*
+  Enforce canonical 15-prompt inventory, raw-byte CRLF checks, placeholder cardinality, and declared-vs-used tool verification in scripts/build_prompts.py. Fix dead usereq/docs glob in test_markdown_documents.py. Inspect complete working-tree deltas, re-verify invalidated OK IDs after fix passes, preserve pre-commit summary before commit, fix git_commit.md staged diff ordering without shell chaining, add NO_SOURCE_CODE_DETECTED guards, and protect pre-existing SRS IDs in new.md.
 - sync blueprint versions and remove inline backticked placeholders [useReq] *(prompts)*
   Add scripts/prompts_src/*.md version rule to .galias.conf and bump all 15 prompt blueprints to 0.16.0 to eliminate build_prompts drift.; Replace inline backticked %%COMMIT%% prose references with 'the commit step' and drop redundant enclosing backticks around %%GUIDELINES_FILES%%, %%SRC_PATHS%%, and %%TEST_PATH%%, regenerating src/prompts/*.md.; Strengthen validate_rendered_prompt in scripts/build_prompts.py to reject duplicate %%COMMIT%% and backticked block/path placeholders.; Derive expected prompt version dynamically from README.md and add regression unit tests in tests/test_phase2_contracts.py.
+
+### 🚜  Changes
+- upgrade CI release gates, small-LLM clarity, result@1, verification@1, and host-commit@1 [useReq] *(prompts)*
+  Update SRS requirements (DES-024, ACT-003, REQ-021..132, ANZ-STP-004..007, CHK-STP-002, ICO-CTX-004..012) and implement P-C1..P-C4 + P-NEW-3. Harden release-markdown.yml with merge-base ancestry, pre-release checks, and explicit asset list excluding partials. Add upfront Workflow Contract tables, decision tables, per-prompt 40k char budget, analysis_toolkit in implement/create, multi-intent analyze routing, cover ok on verified coverage, result@1 examples, 2-action req-verification, host-commit@1 delivery, and clarity contract tests.
+
+### ✨  Refactor
+- centralize declarative workflow profiles with byte-identical output [useReq] *(builder)*
+  Introduce immutable WorkflowProfile registry (WORKFLOW_PROFILES) in scripts/build_prompts.py unifying prompt metadata, placeholder cardinality, declared tool order, write scopes, result fields, and allowed follow-ups. Validate registry invariants and enforce profile rules while keeping all 15 rendered src/prompts/*.md byte-for-byte identical.
+
+### 📚  Documentation
+- align README with front matter, partials layout, contract manifest, and tools [useReq] *(readme)*
+  Correct factual discrepancies in README.md: document prompt YAML front matter vs template layout, add %%PIUSEREQVERSION%% placeholder, add Agentic_Text_Authoring_Guidance.md template, replace references-generation with req-references, document req-verification and host-commit@1/git_read-only.md behavior, document scripts/build_prompts.py, scripts/prompts_src/, src/partials/, pi-prompts-contract.json, and updated release asset list.
 
 ## [0.16.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0) - 2026-12-14
 ### 🐛  Bug Fixes
@@ -357,7 +375,7 @@
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
 - \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
-- \[0.16.1\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.1
+- \[0.16.2\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.2
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -374,4 +392,4 @@
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0
 [0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0
-[0.16.1]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.1
+[0.16.2]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.2

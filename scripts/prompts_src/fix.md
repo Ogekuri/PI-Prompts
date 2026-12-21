@@ -1,7 +1,7 @@
 ---
 description: "Diagnose and fix a defect while preserving the existing requirements."
 argument-hint: "Describe the defect and any reproduction evidence."
-version: "0.16.1"
+version: "0.16.2"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

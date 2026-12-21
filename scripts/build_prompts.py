@@ -42,10 +42,18 @@ _CONTRACT_PATH = _REPO_ROOT / "pi-prompts-contract.json"
 CONTRACT_SCHEMA_VERSION = 1
 
 #: @brief Minimum compatible PI-useReq SemVer for this contract bundle.
-CONTRACT_MIN_PI_USEREQ = "0.112.1"
+CONTRACT_MIN_PI_USEREQ = "0.113.0"
 
 #: @brief Active cross-repository capabilities declared by this prompt bundle.
-CONTRACT_CAPABILITIES: tuple[str, ...] = ("core@1",)
+CONTRACT_CAPABILITIES: tuple[str, ...] = (
+    "core@1",
+    "result@1",
+    "verification@1",
+    "host-commit@1",
+)
+
+#: @brief Maximum character budget for any single rendered prompt (DES-024).
+MAX_PROMPT_CHARS = 40_000
 
 #: @brief Valid capability identifiers recognized by contract schema v1.
 _ALLOWED_CAPABILITIES = frozenset(
@@ -140,6 +148,7 @@ ALLOWED_TOOLS = frozenset(
         "req-trace",
         "req-srs-lint",
         "req-test",
+        "req-verification",
     }
 )
 
@@ -165,8 +174,8 @@ _SLASH_COMMANDS = frozenset(
     }
 )
 
-#: @brief Base JSON result fields common to all bundled workflows.
-_BASE_RESULT_FIELDS: tuple[str, ...] = (
+#: @brief Base JSON result fields common to read-only non-delta workflows.
+_BASE_READONLY_RESULT_FIELDS: tuple[str, ...] = (
     "result",
     "summary",
     "outcome",
@@ -176,7 +185,19 @@ _BASE_RESULT_FIELDS: tuple[str, ...] = (
     "next_commands",
 )
 
-#: @brief Extended JSON result fields for code-mutating workflows.
+#: @brief Base JSON result fields for mutating non-delta workflows under `host-commit@1`.
+_BASE_MUTATING_RESULT_FIELDS: tuple[str, ...] = (
+    "result",
+    "summary",
+    "outcome",
+    "evidence",
+    "assumptions",
+    "next_workflow",
+    "next_commands",
+    "commit_message",
+)
+
+#: @brief Extended JSON result fields for code-mutating workflows under `host-commit@1`.
 _CODE_RESULT_FIELDS: tuple[str, ...] = (
     "result",
     "summary",
@@ -189,9 +210,10 @@ _CODE_RESULT_FIELDS: tuple[str, ...] = (
     "assumptions",
     "next_workflow",
     "next_commands",
+    "commit_message",
 )
 
-#: @brief Extended JSON result fields for `check.md`.
+#: @brief Extended JSON result fields for `check.md` (read-only).
 _CHECK_RESULT_FIELDS: tuple[str, ...] = (
     "result",
     "summary",
@@ -272,7 +294,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=1,
             commit_count=0,
             writes="none",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_READONLY_RESULT_FIELDS,
             allowed_next=(
                 "/req-fix",
                 "/req-new",
@@ -312,6 +334,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-static-check",
                 "req-test",
                 "req-references",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -339,6 +362,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-trace",
                 "req-srs-lint",
                 "req-static-check",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -367,6 +391,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-static-check",
                 "req-test",
                 "req-references",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -379,7 +404,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             toolkit_srs_trace="with_srs_trace",
             audit_ledger=True,
             response_lang="user",
-            result_desc="standard",
+            result_desc="cover",
             delta_fields="fix_cover_implement_refactor",
         ),
         WorkflowProfile(
@@ -397,11 +422,11 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=0,
             commit_count=1,
             writes="srs-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=(),
             step_count=4,
             lookup_rules="srs_code",
-            toolkit_srs_trace=None,
+            toolkit_srs_trace="with_srs_only",
             audit_ledger=False,
             response_lang="english",
             result_desc="standard",
@@ -420,6 +445,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-static-check",
                 "req-test",
                 "req-references",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -448,7 +474,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=0,
             commit_count=1,
             writes="flowchart-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=(),
             step_count=4,
             lookup_rules="code_only",
@@ -471,6 +497,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-static-check",
                 "req-test",
                 "req-references",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -480,7 +507,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             allowed_next=("/req-change", "/req-cover", "/req-fix", "/req-readme", "/req-flowchart"),
             step_count=7,
             lookup_rules="srs_code_trace",
-            toolkit_srs_trace=None,
+            toolkit_srs_trace="with_srs_trace",
             audit_ledger=True,
             response_lang="user",
             result_desc="standard",
@@ -500,6 +527,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-static-check",
                 "req-test",
                 "req-references",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -528,7 +556,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=1,
             commit_count=1,
             writes="readme-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=(),
             step_count=4,
             lookup_rules="code_only",
@@ -553,7 +581,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=0,
             commit_count=1,
             writes="srs-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=(),
             step_count=4,
             lookup_rules="srs_code",
@@ -576,6 +604,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
                 "req-static-check",
                 "req-test",
                 "req-references",
+                "req-verification",
                 "req-result-json-validator",
             ),
             args_count=1,
@@ -604,7 +633,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=0,
             commit_count=1,
             writes="srs-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=("/req-refactor", "/req-cover"),
             step_count=4,
             lookup_rules="srs_only_renumber",
@@ -627,7 +656,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=0,
             commit_count=1,
             writes="workflow-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=(),
             step_count=4,
             lookup_rules="code_only",
@@ -650,7 +679,7 @@ WORKFLOW_PROFILES: dict[str, WorkflowProfile] = {
             args_count=1,
             commit_count=1,
             writes="srs-only",
-            result_fields=_BASE_RESULT_FIELDS,
+            result_fields=_BASE_MUTATING_RESULT_FIELDS,
             allowed_next=(),
             step_count=3,
             lookup_rules="srs_only_write",
@@ -721,8 +750,8 @@ _PRESETS: dict[str, dict[str, str]] = {
     },
     "AUDIT_LEDGER_BLOCK": {
         "enabled": (
-            "- **CRITICAL**: Before any requirement audit, enumerate all in-scope IDs and maintain an in-context ledger recording workflow and audit step, completed steps and their effects, scope/SRS version, each ID (`PENDING`, `OK`, or `FAIL`), evidence pointers, and next pending ID. `PENDING` means unexamined; never mark `OK` without evidence. Update after each bounded batch and continue autonomously until every ID has a verified outcome; context economy never reduces scope. Do not advance, stage, or commit while any ID is `PENDING`.\n"
-            "- **CRITICAL**: If a limit/error interrupts auditing, emit the JSON with `result: \"error\"`, `\"ERROR: Requirement audit interrupted!\"`, concrete blocker, complete partial ledger, remaining IDs, and self-contained resume instruction (the final JSON is the transferable ledger; assume no session/worktree persistence). On resume, validate completed steps and their effects and continue at the recorded audit step (aborting if prior effects fail validation); compare scope/SRS texts, verify each prior evidence pointer against current files, check for additions that invalidate absence or architectural findings, re-mark affected/unverifiable entries `PENDING`, account for added/removed IDs, and finish all pending IDs. Without a usable ledger, audit from the beginning; retain the completed ledger in the final report.\n"
+            "- **CRITICAL**: Use session-scoped `req-verification` (`verification@1`, 2 actions only, no manual `auditId` or `revision` parameters) for every requirement audit: call `req-verification({ \"action\": \"status\" })` to auto-initialize/resume the in-scope ID list and auto-invalidate stale verdicts after edits, inspect `next_pending_ids`, `stale_ids`, `tool_gates`, and `blockers`, then record verified batches via `req-verification({ \"action\": \"record\", \"items\": [{ \"id\": \"<ID>\", \"status\": \"OK\" | \"FAIL\", \"evidence\": \"<pointer-or-proof>\" }] })`. `PENDING` means unexamined; never mark `OK` without evidence. Continue autonomously in bounded batches until `pending_count == 0`; context economy never reduces scope. Do not advance, update docs, or deliver while any ID is `PENDING` or `FAIL` or tool gates fail.\n"
+            "- **CRITICAL**: If a limit/error interrupts auditing (or if durable storage is unavailable), emit JSON with `result: \"error\"`, `\"ERROR: Requirement audit interrupted!\"`, concrete blocker, partial ledger counts (`ok_count`, `fail_count`, `pending_count`), remaining IDs, and a self-contained resume instruction. On resume, validate completed steps and their effects, call `req-verification({ \"action\": \"status\" })` (which auto-invalidates stale verdicts), re-verify all `PENDING` or `stale_ids`, and finish all remaining IDs; without usable state, audit from the beginning.\n"
         ),
         "none": "",
     },
@@ -731,13 +760,13 @@ _PRESETS: dict[str, dict[str, str]] = {
             "  - `requirement_delta`: Patch-style requirement changes (`Before → After`) or required conflict table.\n"
             "  - `design_delta`: Impacted modules, interfaces, contracts, and data flows traced to `DES-*`/`REQ-*`, or `\"N/A — no architectural or interface change\"`.\n"
             "  - `implementation_delta`: Patch-oriented source/test changes traced to requirement IDs.\n"
-            "  - `verification_delta`: Audited IDs, `req-static-check` summary, `req-test` verdict/command/failed counts and names (or N/A reason).\n"
+            "  - `verification_delta`: Audited IDs (`req-verification` counts), `req-static-check` summary, `req-test` verdict/command/failed counts and names (or N/A reason).\n"
         ),
         "fix_cover_implement_refactor": (
             "  - `requirement_delta`: Incompatible-requirements conflict table when applicable, or `\"N/A — requirements unchanged\"`.\n"
             "  - `design_delta`: Impacted modules, interfaces, contracts, and data flows traced to `DES-*`/`REQ-*`, or `\"N/A — no architectural or interface change\"`.\n"
             "  - `implementation_delta`: Patch-oriented source/test changes traced to requirement IDs.\n"
-            "  - `verification_delta`: Audited IDs, `req-static-check` summary, `req-test` verdict/command/failed counts and names (or N/A reason).\n"
+            "  - `verification_delta`: Audited IDs (`req-verification` counts), `req-static-check` summary, `req-test` verdict/command/failed counts and names (or N/A reason).\n"
         ),
         "check": (
             "  - `implementation_delta`: Patch-oriented plan for `FAIL` requirements traced to IDs, or N/A when all pass.\n"
@@ -746,10 +775,53 @@ _PRESETS: dict[str, dict[str, str]] = {
     },
     "RESULT_DESC": {
         "check": (
-            "Set to `\"ok\"` on success (including when all audited requirements are `OK` and `req-static-check` is clean) or `\"error\"` on failure or blockage."
+            "Set to `\"ok\"` ONLY when 100% of audited requirements are `OK`, `req-srs-lint` passes, and `req-static-check` passes (or is `N/A` on `NO_SOURCE_CODE_DETECTED`); set to `\"error\"` on any violation, lint `FAIL`, `INCOMPLETE` static-check, or blockage."
+        ),
+        "cover": (
+            "Set to `\"ok\"` on successful coverage delivery OR when full `req-verification` evidence confirms all requirements are already covered (`\"All requirements are already covered. No changes needed.\"` with `next_commands: []`); set to `\"error\"` on failure, blockage, or unverified empty diff."
         ),
         "standard": (
-            "Set to `\"ok\"` on success or `\"error\"` on failure, blockage, or no-change termination."
+            "Set to `\"ok\"` on success or `\"error\"` on failure, blockage, or unverified no-change termination."
+        ),
+    },
+    "COMMIT_FIELD": {
+        "mutating": (
+            "  - `commit_message` (optional; required when delivering verified changes under `host-commit@1`): Single-line `\"<TYPE>(<COMPONENT>)<BREAKING>: <DESCRIPTION> [useReq]\"` string (optional body `<= 10` lines, no AI attribution); omit when no changes are delivered.\n"
+        ),
+        "readonly": "",
+    },
+    "JSON_EXAMPLES": {
+        "base_readonly": (
+            "```json\n"
+            "{\"result\":\"ok\",\"summary\":\"Completed read-only analysis.\",\"outcome\":\"Identified 1 defect in src/app.py.\",\"evidence\":\"src/app.py#run (L10-L24)\",\"assumptions\":\"None.\",\"next_workflow\":\"Run /req-fix to resolve the defect.\",\"next_commands\":[{\"command\":\"/req-fix\",\"text\":\"Fix defect in src/app.py#run (L10-L24) violating REQ-001.\"}]}\n"
+            "```\n"
+            "```json\n"
+            "{\"result\":\"error\",\"summary\":\"Blocked due to missing required tool.\",\"outcome\":\"ERROR: Required tools are not registered or accessible!\",\"evidence\":\"Declared tool list missing req-trace.\",\"assumptions\":\"None.\",\"next_workflow\":\"No next action required until tools are registered.\",\"next_commands\":[]}\n"
+            "```"
+        ),
+        "base_mutating": (
+            "```json\n"
+            "{\"result\":\"ok\",\"summary\":\"Updated target document cleanly.\",\"outcome\":\"Document validated and ready for host delivery.\",\"evidence\":\"usereq/docs/REQUIREMENTS.md (L1-L40)\",\"assumptions\":\"None.\",\"next_workflow\":\"No next action required.\",\"next_commands\":[],\"commit_message\":\"docs(srs): update specification document [useReq]\"}\n"
+            "```\n"
+            "```json\n"
+            "{\"result\":\"error\",\"summary\":\"Blocked by validation failure.\",\"outcome\":\"ERROR: Required tools are not registered or accessible!\",\"evidence\":\"Validation error details.\",\"assumptions\":\"None.\",\"next_workflow\":\"No next action required.\",\"next_commands\":[]}\n"
+            "```"
+        ),
+        "check": (
+            "```json\n"
+            "{\"result\":\"ok\",\"summary\":\"All requirements verified OK.\",\"outcome\":\"All requirements are already covered. No changes needed.\",\"implementation_delta\":\"N/A — all requirements pass.\",\"evidence\":\"req-verification: 10/10 OK; req-srs-lint: OK; req-static-check: PASS.\",\"assumptions\":\"None.\",\"next_workflow\":\"No next action required.\",\"next_commands\":[]}\n"
+            "```\n"
+            "```json\n"
+            "{\"result\":\"error\",\"summary\":\"Compliance check found 1 FAIL requirement.\",\"outcome\":\"REQ-002 failed compliance audit.\",\"implementation_delta\":\"Update src/app.py#check (L12-L20) to satisfy REQ-002.\",\"evidence\":\"req-verification: 9/10 OK, 1 FAIL (REQ-002).\",\"assumptions\":\"None.\",\"next_workflow\":\"Run /req-fix for REQ-002.\",\"next_commands\":[{\"command\":\"/req-fix\",\"text\":\"Fix REQ-002 violation in src/app.py#check (L12-L20).\"}]}\n"
+            "```"
+        ),
+        "code_mutating": (
+            "```json\n"
+            "{\"result\":\"ok\",\"summary\":\"Implemented and verified scoped changes.\",\"outcome\":\"All in-scope requirements verified OK and ready for host delivery.\",\"requirement_delta\":\"N/A — requirements unchanged\",\"design_delta\":\"N/A — no architectural or interface change\",\"implementation_delta\":\"Updated src/app.py#run (REQ-001) and tests/test_app.py.\",\"verification_delta\":\"req-verification: 2/2 OK; req-static-check: PASS; req-test: PASS.\",\"evidence\":\"src/app.py#run (L10-L24); tests/test_app.py (L5-L18)\",\"assumptions\":\"None.\",\"next_workflow\":\"No next action required.\",\"next_commands\":[],\"commit_message\":\"fix(app): restore REQ-001 behavior [useReq]\"}\n"
+            "```\n"
+            "```json\n"
+            "{\"result\":\"error\",\"summary\":\"Blocked by static-check INCOMPLETE.\",\"outcome\":\"ERROR: Request failed due to inability to complete static analysis!\",\"requirement_delta\":\"N/A\",\"design_delta\":\"N/A\",\"implementation_delta\":\"No changes delivered.\",\"verification_delta\":\"req-static-check: INCOMPLETE (missing checker).\",\"evidence\":\"req-static-check output: INCOMPLETE.\",\"assumptions\":\"None.\",\"next_workflow\":\"No next action required until static-check completes.\",\"next_commands\":[]}\n"
+            "```"
         ),
     },
     "RESPONSE_LANG": {
@@ -757,7 +829,7 @@ _PRESETS: dict[str, dict[str, str]] = {
         "english": "English",
     },
     "RESUME_CLAUSE": {
-        "auditing": ", except when resuming an audit via a validated ledger",
+        "auditing": ", except when resuming an audit via `req-verification`",
         "none": "",
     },
     "RESUME_START": {
@@ -971,6 +1043,10 @@ def validate_rendered_prompt(prompt_name: str, content: str) -> None:
     """
     if "\r" in content:
         raise ValueError(f"{prompt_name}: contains forbidden CR/CRLF line ending")
+    if len(content) > MAX_PROMPT_CHARS:
+        raise ValueError(
+            f"{prompt_name}: rendered length {len(content)} exceeds per-prompt budget {MAX_PROMPT_CHARS}"
+        )
     unresolved = _UNRESOLVED_VAR_RE.findall(content)
     if unresolved:
         raise ValueError(f"{prompt_name}: unresolved or leftover template directive {unresolved}")

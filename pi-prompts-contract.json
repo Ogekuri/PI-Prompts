@@ -1,95 +1,98 @@
 {
   "schemaVersion": 1,
   "promptVersion": "0.16.1",
-  "minPiUseReq": "0.112.1",
+  "minPiUseReq": "0.113.0",
   "capabilities": [
-    "core@1"
+    "core@1",
+    "result@1",
+    "verification@1",
+    "host-commit@1"
   ],
   "files": [
     {
       "path": "instructions/git_commit.md",
       "role": "instruction",
-      "sha256": "c7e11498163ff97a1509988d8dda29289aec70bf11cc9948c1774e7006f45ed3"
+      "sha256": "03e6016281b2541df3dfc2ddc8110c144989b79bd43bc073e109a2950b541c1b"
     },
     {
       "path": "instructions/git_read-only.md",
       "role": "instruction",
-      "sha256": "b3d50d984ab7161f1fe1fc16aa9ae683225b64aa07bc801a2fe531de9892b3bb"
+      "sha256": "3cafa2c9ab00d4c9198e0aa96350b41bbf44326ea6d4e95b1d1ba72228299a53"
     },
     {
       "path": "prompts/analyze.md",
       "role": "prompt",
-      "sha256": "a7fbd8f27d27aa6f91c02d6fb257fa6e9f21ce3bc889a3f34d5854153859e5fc"
+      "sha256": "f8e70f428ce6585a6091c5def17057fb44eb32e5c6f8789b650d003ddea75673"
     },
     {
       "path": "prompts/change.md",
       "role": "prompt",
-      "sha256": "bc69439c709b38eb06e29fa8818117667904ac51540ae0aa392c878e6e3d8e87"
+      "sha256": "07323267f57f4acecb82b0ebd73d8a3b58d25123d80591c1aa6e8cbafd83b54d"
     },
     {
       "path": "prompts/check.md",
       "role": "prompt",
-      "sha256": "c411fdcfef4e8c684b8170be6c9d9a848fee31d6db14fb37ce8f6bb983653606"
+      "sha256": "4153ef0865a7f6026a5ed195cd700d0a5ff71952d125c54248c5e28c94c3b411"
     },
     {
       "path": "prompts/cover.md",
       "role": "prompt",
-      "sha256": "a16d929b4e2559698c9fccb3bd0e400ffd3730378f31d9e8e27c7050a4a604f7"
+      "sha256": "b12deb6dd49d1107be417e554ccdb8f28573e6db4583bf6c1344bda7cabd5630"
     },
     {
       "path": "prompts/create.md",
       "role": "prompt",
-      "sha256": "17d06b276c99dcdfc34158ce6f1bcc927fb719f11ef58b1029a42d96f0cc0eaa"
+      "sha256": "f621f91ea93ef3b520bfde011e8bc4c5e72ff74c3de3d3060204ff324bdc154b"
     },
     {
       "path": "prompts/fix.md",
       "role": "prompt",
-      "sha256": "3b8a15a19c7b27c046d5f1a71e83ae47c522cba113961752c0b47bcd65ca3214"
+      "sha256": "57b8ef40638d1ac824b13465310c405f72d8de62ce2bbb56163de35aa352486e"
     },
     {
       "path": "prompts/flowchart.md",
       "role": "prompt",
-      "sha256": "2f8d017fefae0f5001c11d1b8b77a9098af8bee7e3eef757e3a78d9c5fc31795"
+      "sha256": "7efd17a055cf1b1b7fd4356c7b2f3af3385a06bb93392a9baec084564abd7ea2"
     },
     {
       "path": "prompts/implement.md",
       "role": "prompt",
-      "sha256": "494416f1a1d3ee2de2d38f58d013d0d755f2e6edb0decfa481188639eb61a845"
+      "sha256": "8cf587d81ff79115d6287b642021d625fc43197c37fc78921d3aad62ef4daf0e"
     },
     {
       "path": "prompts/new.md",
       "role": "prompt",
-      "sha256": "5269811ea2bf88ad9337f247405b8ac1ab49e1ee21f363bb40ef1e56cb97145e"
+      "sha256": "d4e01ac4b938992cd09881b1798495e64ef6b9d8e69a1a330eadb6dabaf5ed9a"
     },
     {
       "path": "prompts/readme.md",
       "role": "prompt",
-      "sha256": "48777e68d17f2c2fca7c5958bd0f9649d2efdb0657055fb15c9b31dc08e822ad"
+      "sha256": "5ec82a0c62545a99fe258ce2a99edbdf1dc7e1d8fe83f2ad7be8f9215b7f2e48"
     },
     {
       "path": "prompts/recreate.md",
       "role": "prompt",
-      "sha256": "ec78e1b1cb31192f207a11900775644e35bbadb1f3f3a8120d9b31e434a62884"
+      "sha256": "87c957d82182ba493d1386896cd4a80ba30d85cffc917f87d9a5d5610b3eed41"
     },
     {
       "path": "prompts/refactor.md",
       "role": "prompt",
-      "sha256": "39c14b2189580d5c9662df15831df651e7b91b4b73dce4871f2bfab4ee519454"
+      "sha256": "cc11b18c484af7153c046b438aa453ca038e0426f3e14d423e4efa4f6bbf436c"
     },
     {
       "path": "prompts/renumber.md",
       "role": "prompt",
-      "sha256": "40f6ca0fa0f9e0e931935c354beac2c8c92d93318d79e554bc3e76daf89ffdfd"
+      "sha256": "e477ca241c97c44ecf03c7bd6d85c3c68691eaa9d0df6955639a0a16c59414a3"
     },
     {
       "path": "prompts/workflow.md",
       "role": "prompt",
-      "sha256": "b383dbb9e68fa76f5772451be85a8a4423f30a317fa5d683b4076e1011dd497d"
+      "sha256": "30bf3935d73a2f8a1865ee4b6123db58d7f5adc706683dd5cd99e2fef5dceeb6"
     },
     {
       "path": "prompts/write.md",
       "role": "prompt",
-      "sha256": "8926bcac6641270f59e8eedc0954c972443d5d86383ae2e36b7be70505dc3c6c"
+      "sha256": "41c3272f6fecb2f7308b20212b59d28cb5848d72dcaee0f7621a097b669c2d76"
     },
     {
       "path": "templates/Agentic_Text_Authoring_Guidance.md",
@@ -193,6 +196,7 @@
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -222,7 +226,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-cover",
@@ -248,6 +253,7 @@
         "req-trace",
         "req-srs-lint",
         "req-static-check",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -300,6 +306,7 @@
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -329,7 +336,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-change",
@@ -373,7 +381,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": []
     },
@@ -395,6 +404,7 @@
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -424,7 +434,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-change",
@@ -470,7 +481,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": []
     },
@@ -490,6 +502,7 @@
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -519,7 +532,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-change",
@@ -548,6 +562,7 @@
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -577,7 +592,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-change",
@@ -624,7 +640,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": []
     },
@@ -666,7 +683,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": []
     },
@@ -688,6 +706,7 @@
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator"
       ],
       "placeholders": {
@@ -717,7 +736,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-change",
@@ -761,7 +781,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": [
         "/req-refactor",
@@ -802,7 +823,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": []
     },
@@ -840,7 +862,8 @@
         "evidence",
         "assumptions",
         "next_workflow",
-        "next_commands"
+        "next_commands",
+        "commit_message"
       ],
       "allowedNext": []
     }

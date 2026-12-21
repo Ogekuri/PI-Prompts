@@ -11,7 +11,7 @@ permissions:
   attestations: write
 
 jobs:
-  # 1. Controlla se siamo sul branch corretto
+  # 1. Controlla se il tag punta a un commit antenato esatto di origin/master
   check-branch:
     runs-on: ubuntu-latest
     outputs:
@@ -20,21 +20,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          fetch-depth: 0 
+          fetch-depth: 0
 
       - name: Check if tag is on master
         id: check
         run: |
           git fetch origin master
-          if git branch -r --contains ${GITHUB_SHA} | grep -q "origin/master"; then
-            echo "✅ Tag ${{ github.ref }} is on master branch. Proceeding with release."
+          if git merge-base --is-ancestor "${GITHUB_SHA}" origin/master; then
+            echo "✅ Tag ${{ github.ref }} is an ancestor of origin/master. Proceeding with release."
             echo "is_master=true" >> "$GITHUB_OUTPUT"
           else
-            echo "❌ Tag ${{ github.ref }} is not on master branch. Skipping release."
+            echo "❌ Tag ${{ github.ref }} is not on origin/master. Skipping release."
             echo "is_master=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # 2. Effettua la build
+  # 2. Valida artefatti e pubblica la release
   build-release:
     needs: check-branch
     # Esegue questo job SOLO se l'output del job precedente è 'true'
@@ -45,7 +45,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          fetch-depth: 0 
+          fetch-depth: 0
+
+      - name: Validate prompts, contract manifest, tests, and tag version
+        run: |
+          python3 -B scripts/build_prompts.py --check
+          python3 -B scripts/build_prompts.py --check-contract
+          python3 -B -m unittest discover -s tests -t tests -v
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          python3 -B -c '
+          import json, re, sys
+          from pathlib import Path
+
+          tag_ver = sys.argv[1]
+          manifest = json.loads(Path("pi-prompts-contract.json").read_text(encoding="utf-8"))
+          if manifest.get("promptVersion") != tag_ver:
+              raise SystemExit(
+                  f"Tag version {tag_ver!r} != contract promptVersion {manifest.get(\"promptVersion\")!r}"
+              )
+          fm_re = re.compile(r"\A---\n(?:[^\n]*\n)*?version:\s*\"(\d+\.\d+\.\d+)\"\n")
+          for prompt_path in sorted(Path("src/prompts").glob("*.md")):
+              match = fm_re.match(prompt_path.read_text(encoding="utf-8"))
+              if not match or match.group(1) != tag_ver:
+                  raise SystemExit(
+                      f"{prompt_path.name} front-matter version does not match tag {tag_ver!r}"
+                  )
+          print(f"OK: tag version {tag_ver} matches contract manifest and all bundled prompts.")
+          ' "$TAG_VERSION"
 
       - name: Build Changelog
         id: build_changelog
@@ -100,7 +126,11 @@ jobs:
         with:
           draft: false
           prerelease: false
-          files: src/**/*
+          files: |
+            src/prompts/*
+            src/instructions/*
+            src/templates/*
+            pi-prompts-contract.json
           fail_on_unmatched_files: true
           generate_release_notes: false
           tag_name: ${{ github.ref_name }}

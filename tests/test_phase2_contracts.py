@@ -91,6 +91,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-trace",
         "req-srs-lint",
         "req-static-check",
+        "req-verification",
         "req-result-json-validator",
     ),
     "change.md": (
@@ -102,6 +103,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator",
     ),
     "new.md": (
@@ -113,6 +115,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator",
     ),
     "fix.md": (
@@ -123,6 +126,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator",
     ),
     "cover.md": (
@@ -133,6 +137,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator",
     ),
     "implement.md": (
@@ -143,6 +148,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator",
     ),
     "refactor.md": (
@@ -153,6 +159,7 @@ _EXPECTED_PRE_EXEC_TOOLS: dict[str, tuple[str, ...]] = {
         "req-static-check",
         "req-test",
         "req-references",
+        "req-verification",
         "req-result-json-validator",
     ),
     "workflow.md": ("req-search", "req-files-search", "req-result-json-validator"),
@@ -591,7 +598,7 @@ class Phase2PromptContractsTest(unittest.TestCase):
             for name, text in prompts.items()
             if "## Source Code Analysis Toolkit" in text
         ]
-        self.assertEqual(len(toolkit_prompts), 11)
+        self.assertEqual(len(toolkit_prompts), 13)
         for name, text in toolkit_prompts:
             with self.subTest(prompt=name):
                 self.assertIn("| Symbol | Kind | Vis | Lines | Brief | Satisfies |", text)
@@ -657,17 +664,17 @@ class Phase2PromptContractsTest(unittest.TestCase):
                 self.assertIn("`/req-flowchart`", prompts[name])
                 self.assertIn("%%DOC_PATH%%/FLOWCHART.md", prompts[name])
 
-    def test_total_prompt_size_meets_token_reduction_budget(self) -> None:
+    def test_per_prompt_clarity_size_budget(self) -> None:
         """
-        @brief Verifies combined prompt corpus stays well below the 70,000-token target.
-        @details Uses a conservative 4.0 chars/token lower bound (`< 280,000` chars implies
-        `< 70,000` tokens even under pessimistic tokenization; actual `files-tokens` is ~57k).
+        @brief Verifies every individual rendered prompt stays within the 40,000-char clarity budget.
+        @details Enforces DES-024 per-prompt budget for small-parameter LLMs in 1M context windows.
         @return {None} No return value.
         @satisfies DES-024
         """
         prompts = _read_all_prompts()
-        total_chars = sum(len(text) for text in prompts.values())
-        self.assertLess(total_chars, 280_000)
+        for name, text in prompts.items():
+            with self.subTest(prompt=name):
+                self.assertLessEqual(len(text), 40_000)
 
     def test_cross_prompt_byte_identity_invariants(self) -> None:
         """
@@ -741,30 +748,29 @@ class Phase2PromptContractsTest(unittest.TestCase):
 
     def test_p_f2_full_diff_reverification_commit_and_no_source_guards(self) -> None:
         """
-        @brief Verifies P-F2 and P-NEW-1 contract fixes across prompts, partials, and git_commit.
+        @brief Verifies P-F2, P-NEW-1, and P-C4 contract fixes across prompts, partials, and git_commit.
         @return {None} No return value.
-        @satisfies REQ-020, REQ-029, REQ-032, REQ-097, REQ-109, REQ-112, REQ-132
+        @satisfies REQ-020, REQ-028, REQ-029, REQ-032, REQ-097, REQ-107, REQ-109, REQ-112, REQ-130, REQ-132
         """
         prompts = _read_all_prompts()
         git_commit = (_REPO_ROOT / "src" / "instructions" / "git_commit.md").read_text(
             encoding="utf-8"
         )
         self.assertNotIn("&& echo", git_commit)
-        self.assertIn("git diff --cached --quiet", git_commit)
-        self.assertIn("exit `0`", git_commit)
-        self.assertIn("exit `1`", git_commit)
-        self.assertIn("exit code `> 1`", git_commit)
-        add_pos = git_commit.index("git add <file...>")
-        staged_inspect_pos = git_commit.index("Inspect the staged diff AFTER staging")
-        self.assertLess(add_pos, staged_inspect_pos)
+        self.assertIn("host-commit@1", git_commit)
+        self.assertIn("MUST NEVER run shell `git add`, `git commit`", git_commit)
+        self.assertIn('req-verification({ "action": "status" })', git_commit)
+        self.assertIn("commit_message", git_commit)
 
         for name in ("change.md", "new.md", "fix.md", "refactor.md", "cover.md", "implement.md"):
             text = prompts[name]
             with self.subTest(code_workflow=name):
                 self.assertIn("git status --porcelain", text)
-                self.assertIn("re-mark any previously `OK` IDs invalidated by the fix as `PENDING`", text)
-                self.assertIn("remains `PENDING` or `FAIL`", text)
+                self.assertIn("stale verdicts after edits are auto-invalidated", text)
+                self.assertIn("pending_count > 0", text)
                 self.assertIn("NO_SOURCE_CODE_DETECTED", text)
+                self.assertIn("`INCOMPLETE` or missing checker", text)
+                self.assertIn("do NOT mark tests `N/A` solely because auto-detection failed", text)
 
         for name in ("change.md", "new.md", "implement.md"):
             text = prompts[name]
@@ -773,6 +779,22 @@ class Phase2PromptContractsTest(unittest.TestCase):
                 commit_pos = text.index("%%COMMIT%%")
                 self.assertLess(summary_pos, commit_pos)
                 self.assertIn("preserved pre-commit change summary", text)
+
+    def test_p_c4_check_prompt_test_inspection_lint_fail_and_static_incomplete(self) -> None:
+        """
+        @brief Verifies P-C4a/P-C4b clauses in `check.md`.
+        @return {None} No return value.
+        @satisfies REQ-028, REQ-098, REQ-099, REQ-115, CHK-STP-002
+        """
+        check_text = _read_all_prompts()["check.md"]
+        self.assertIn("targeted static read-only inspection of %%TEST_PATH%% for `TST-*`", check_text)
+        self.assertIn("`req-srs-lint({})` reports `# SRS Lint Verdict: FAIL`", check_text)
+        self.assertIn("Block `result: \"ok\"`", check_text)
+        self.assertIn("`req-static-check` returns `INCOMPLETE` or missing checker", check_text)
+        self.assertIn("never infer `PASS` from empty output", check_text)
+        self.assertIn("`req-static-check` returns `NO_SOURCE_CODE_DETECTED`", check_text)
+        self.assertIn("route `/req-fix` for defects", check_text)
+        self.assertIn("`/req-cover` for missing coverage gaps", check_text)
 
     def test_p_f3_new_prompt_protects_preexisting_requirements(self) -> None:
         """

@@ -123,7 +123,7 @@ This project defines and maintains prompt, template, and reusable-instruction ar
 - **DES-021**: MUST align `HDT_Test_Authoring_Guide.md` with direct-edit agentic JSON workflows by removing Section 12 copy/paste templates, permitting isolated `/tmp` directories for CLI/git tests, and preserving existing test layouts.
 - **DES-022**: MUST maintain shared prompt sections under `src/partials/` (`iteration_economy.md`, `analysis_toolkit.md`, `json_output_contract.md`, `execution_directives.md`, `workflow_dag_update.md`, `conflict_table.md`, `static_check_and_test_loop.md`).
 - **DES-023**: MUST provide `scripts/build_prompts.py` to deterministically build and verify self-contained `src/prompts/*.md` files from `src/partials/` and `scripts/prompts_src/` with zero drift.
-- **DES-024**: MUST eliminate redundant wording across `Absolute Rules`, `Execution Protocol`, `Source Code Analysis Toolkit`, and `Steps` so all 15 bundled prompts total fewer than 70,000 tokens without losing normative constraints.
+- **DES-024**: MUST keep each individual rendered prompt at most 40,000 characters with an upfront Workflow Contract Table, atomic steps, and compact decision tables optimized for small-parameter LLMs in 1M context windows.
 - **DES-025**: MUST maintain a deterministic root `pi-prompts-contract.json` manifest (schemaVersion 1) generated and verified offline by `scripts/build_prompts.py` from centralized workflow profiles and bundled asset hashes.
 
 Proposed repository structure (max depth 3, depth 4 for `src/` directories):
@@ -188,26 +188,26 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-018**: MUST NOT contain typo and grammar errors, except fenced code blocks, inline-code spans, literal error strings, placeholders, and command snippets.
 - **REQ-019**: MUST enforce canonical phrasing for shared operational instructions across prompts using built-in tools (`req-static-check`, `req-references`, `req-search`, `req-files-search`, `req-srs-lookup`, `req-trace`, `req-srs-lint`, `req-test`) and `%%COMMIT%%` injection, allowing workflow-name specialization only.
 - **REQ-020**: MUST require prompt instructions that generate shell commands to emit only linear commands compatible with restrictive filtering systems.
-- **REQ-021**: MUST optimize prompts and templates for parser efficiency and token economy while preserving all normative constraints, required section headings, and canonical contract clauses.
+- **REQ-021**: MUST optimize prompts and templates for small-LLM structural clarity, parser stability, and unambiguous branching while preserving all normative constraints, section headings, and contract clauses.
 - **REQ-022**: MUST optimize prompts/templates for LLM-agent execution and MUST require `## Professional Personas` to include `Prompt Engineer and LLM Optimization Specialist` in prompts permitted to create, review, or update LLM-consumed instructions.
 - **REQ-023**: MUST use identical canonical instruction phrasing for identical actions across prompts, outside explicitly prompt-specific specializations, except where explicitly allowed below.
   - Workflow identity literals MAY vary where required to bind the emitting prompt (`/req-<name>`, commit-type prefix, workflow-specific title/scope text, and step labels tied to workflow intent).
   - Workflow-scoped failure or warning strings MAY vary only in workflow-name specialization while preserving the same control action pattern (`OUTPUT exactly "<STRING>"`, then terminate or report the warning in JSON as explicitly defined).
   - Numeric bounds and scoped nouns MAY vary when they encode workflow-specific semantics (for example step-count cardinality and requirement-type nouns), while shared operational commands MUST remain byte-identical.
-- **REQ-024**: MUST avoid instructions that cause unnecessary token-heavy content while retaining canonical executable literals, exact error strings, schema contracts, and mandatory normative constraints.
+- **REQ-024**: MUST avoid unnecessary prose while retaining upfront contract tables, decision tables, minimal fenced `ok`/`error` JSON examples, exact diagnostics, and mandatory normative constraints.
 - **REQ-025**: MUST reject unauthorized chain-interrupt instructions except at explicitly defined interruption points that emit exact diagnostic strings in JSON and terminate or report the warning in JSON.
 - **REQ-026**: MUST reject new hallucination-risk instructions, except where explicitly allowed below.
   - Evidence-first high-recall directives MAY remain when uncertainty is explicitly downgraded to candidates and never asserted as complete without file-backed proof.
   - Autonomous disambiguation directives MAY remain only when constrained to least-invasive choices anchored to repository evidence and requirement traceability.
   - Tool-gated execution directives MAY require waiting for actual tool responses and exact-string outputs to prevent fabricated results.
 - **REQ-027**: MUST ensure each prompt `usage` metadata value is generated with length less than or equal to 1024 characters.
-- **REQ-028**: MUST treat `req-static-check` output containing `NO_SOURCE_CODE_DETECTED` or `Error: no source files found in configured directories.` as successful no-source completion.
+- **REQ-028**: MUST record `req-static-check` `NO_SOURCE_CODE_DETECTED` as `N/A` (allowing authorized Markdown/config/build/test inspection), and MUST block immediately on `INCOMPLETE` or missing checkers without inferring `PASS` from empty output.
 - **REQ-029**: MUST require prompt instructions that generate shell commands to avoid command substitution (`$()` or backticks), complex variable expansion, nested substitution, shell-derived helper composition, nested shell logic, and nested pipelines.
 - **REQ-030**: MUST require shell-command instructions to apply safe literal-argument handling and to use explicit option termination for `rg` and `git grep` patterns beginning with `-` or `--`.
 - **REQ-031**: MUST require `rg` and `git grep` search patterns beginning with `-` or `--` to avoid reliance on quoting or backslash escaping alone.
-- **REQ-032**: MUST define `src/instructions/git_commit.md` as the canonical commit-workflow block injected via `%%COMMIT%%`, verifying repository cleanliness via linear `git status --porcelain` in `bash` without nonexistent tool names.
-- **REQ-033**: MUST define `src/instructions/git_read-only.md` to forbid git state-mutating commands while preserving authorized working-tree edits when injected into mutating workflows under `AUTO_GIT_COMMIT=disable`.
-- **REQ-034**: MUST inject `%%COMMIT%%` only into prompts that perform commits and MUST NOT inject it into read-only `analyze.md` or `check.md`.
+- **REQ-032**: MUST define `src/instructions/git_commit.md` under `host-commit@1` to verify `req-verification` readiness and change scope, emit `commit_message` in the final JSON when changes exist, and forbid shell `git add`/`git commit`.
+- **REQ-033**: MUST keep `src/instructions/git_read-only.md` concise, forbidding git state-mutating commands while preserving authorized working-tree edits under `AUTO_GIT_COMMIT=disable`.
+- **REQ-034**: MUST inject `%%COMMIT%%` as the delivery slot only into mutating prompts and MUST NOT inject it into read-only `analyze.md` or `check.md`.
 - **REQ-035**: MUST end every bundled prompt under `src/prompts/` with a `## Context Files` section containing exactly one `%%CONTEXT_FILES%%` placeholder at the dynamic-injection point.
 - **REQ-036**: MUST describe injected files under `## Context Files` as authoritative task evidence subject to ICO-CTX-005, ICO-CTX-012, and trust-boundary limits without context-file assumptions when none are injected.
 - **REQ-037**: MUST use the `req-static-check` tool for static-analysis verification and MUST NOT reference any `req --here --static-check` command.
@@ -227,64 +227,64 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-057**: MUST include in the `## Absolute Rules, Non-Negotiable` section of `analyze.md`, `change.md`, `check.md`, `cover.md`, `fix.md`, `implement.md`, `new.md`, `readme.md`, `refactor.md`, and `write.md` a byte-identical `CRITICAL` bullet governing final response language.
 - **REQ-058**: MUST require human-readable final response values to use the user request language while preserving exact literals and commands.
 - **REQ-059**: MUST restrict that bullet to the final response only and MUST keep repository artifact content in English.
-- **REQ-060**: MUST require `result` to be `ok` on success (including `check.md` when all requirements pass and static-check is clean) and `error` on failure, blockage, or no-change termination elsewhere.
-- **REQ-061**: MUST list `result` first in every prompt's JSON field schema, require string fields `summary`, `outcome`, `evidence`, `assumptions`, and `next_workflow`, and include workflow-specified deltas (including `requirement_delta` in `refactor.md`).
-- **REQ-062**: MUST reject additional top-level fields and additional fields in command objects.
+- **REQ-060**: MUST require `result` to be `"ok"` on success (including `check.md` and `cover.md` when full evidence confirms compliance/coverage) and `"error"` on failure, blockage, or unverified no-change termination.
+- **REQ-061**: MUST list `result` first in every prompt's `result@1` JSON schema, require string fields `summary`, `outcome`, `evidence`, `assumptions`, `next_workflow`, array `next_commands`, workflow-scoped deltas, and optional `commit_message` on mutating profiles under `host-commit@1`.
+- **REQ-062**: MUST reject any undeclared top-level or `next_commands` object field and forbid silent type coercion under `result@1`.
 - **REQ-063**: MUST require the `next_commands` array in every final response.
-- **REQ-064**: MUST include only commands mandated by the workflow outcome in `next_commands`.
+- **REQ-064**: MUST include only workflow-allowed, outcome-mandated slash commands in `next_commands`, strictly forbidding `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` from model suggestions.
 - **REQ-065**: MUST exclude optional or elective commands from `next_commands`.
 - **REQ-066**: MUST represent each mandated command as an object containing only string fields `command` and `text`.
-- **REQ-067**: MUST set `command` to the exact slash command and `text` to the required input or an empty string when input is unnecessary.
+- **REQ-067**: MUST set `command` to the exact slash command and `text` to a literal self-contained string (or `""` when no input is needed), without re-running mutations during JSON repair.
 - **REQ-068**: MUST describe the mandated next action in `next_workflow` consistently with `next_commands`.
 - **REQ-069**: MUST use an empty `next_commands` array and describe no required next action when no command is mandated.
 - **REQ-070**: MUST serialize the final object as valid JSON, escaping quotation marks, backslashes, control characters, and multiline string content.
 - **REQ-071**: MUST preserve Unicode content through JSON serialization.
 - **REQ-072**: MUST preserve all required diagnostics, evidence, and partial results inside the appropriate JSON string fields.
-- **REQ-073**: MUST return the complete JSON object with `result` set to `error` on every early error or no-change termination.
+- **REQ-073**: MUST return a complete `result@1` JSON object with `result` set to `"error"` on every early failure, blockage, or unverified no-change termination.
 - **REQ-074**: MUST place a mandatory final JSON output contract in the `## Absolute Rules, Non-Negotiable` section of every bundled prompt.
 - **REQ-075**: MUST describe each applicable JSON field in that contract using the workflow's existing report requirements.
-- **REQ-076**: MUST use identical JSON serialization, result, next-command, and `req-result-json-validator` rules across bundled prompts and keep each Present results step concise by referencing `## Absolute Rules, Non-Negotiable`.
-- **REQ-077**: MUST require every bundled prompt's final JSON contract to execute `req-result-json-validator` on the complete final JSON object before emitting the final response.
-- **REQ-078**: MUST cap `req-result-json-validator` correction retries at 3 attempts, forbidding emission without validation and terminating with the best valid `result` set to `error` JSON and blocker diagnostics on persistent failure.
+- **REQ-076**: MUST share identical `result@1` serialization, minimal `ok`/`error` JSON examples, forbidden-command rules, and `req-result-json-validator` rules across bundled prompts while keeping each Present results step concise.
+- **REQ-077**: MUST require every bundled prompt's final JSON contract to validate the complete JSON via `req-result-json-validator` before emission without re-running repository mutations during repair.
+- **REQ-078**: MUST cap local `req-result-json-validator` repair retries at 3 attempts (distinct from Pi's single host repair turn), terminating with the best valid `result: "error"` JSON on persistent failure.
 - **REQ-079**: MUST inform the agent in every bundled prompt that `req-result-json-validator` validates only the final structured result JSON and is not a validator for generic JSON artifacts.
-- **REQ-080**: MUST refer to pi-usereq global tools used in bundled prompts by their canonical names: `req-references`, `req-search`, `req-static-check`, `req-srs-lookup`, `req-trace`, `req-srs-lint`, and `req-test`.
+- **REQ-080**: MUST refer to pi-usereq global tools used in bundled prompts by their canonical names: `req-references`, `req-search`, `req-static-check`, `req-srs-lookup`, `req-trace`, `req-srs-lint`, `req-test`, and `req-verification`.
 - **REQ-081**: MUST refer to the pi-usereq file-scoped tool used in bundled prompts by its canonical name `req-files-search`.
 - **REQ-082**: MUST refer to the pi-usereq result validator in bundled prompts by its canonical name `req-result-json-validator`.
-- **REQ-083**: MUST include in every bundled prompt a mandatory pre-execution directive verifying from declared session tools (without invoking mutating tools) only the exact workflow-scoped required tool set.
-- **REQ-084**: MUST require that directive to terminate the workflow with the exact diagnostic `ERROR: Required tools are not registered or accessible!` in `outcome` and `result` set to `error` when any required tool is not correctly registered or accessible.
-- **REQ-085**: MUST keep that directive template canonical (varying only in the prompt-required tool set) and MUST place it as the first CRITICAL bullet of `## Execution Directives`.
+- **REQ-083**: MUST include a pre-execution tool availability check verifying declared workflow tools (with host precheck owning validator registration) without demanding impossible calls.
+- **REQ-084**: MUST terminate with exact diagnostic `ERROR: Required tools are not registered or accessible!` in `outcome` and `result` set to `"error"` if any required tool is missing.
+- **REQ-085**: MUST keep the pre-execution tool check canonical across prompts and place it as the first CRITICAL bullet of `## Execution Directives`.
 - **REQ-086**: MUST require canonical commit-message generation to avoid unnecessary carriage returns or line feeds, including fixed-width paragraph alignment.
 - **REQ-087**: MUST describe `req-search` and `req-files-search` as always emitting original source line numbers without an `enable-line-numbers` option.
 - **REQ-088**: MUST designate `req-search` and `req-files-search` as preferred extraction methods for named objects, functions, and data structures, returning exact source content including comments.
 - **REQ-089**: MUST enforce in change-implementing prompts the default that implemented changes exclude backward-compatibility logic and legacy support for features, commands, communication interfaces, GUI, TUI, and configurations.
 - **REQ-090**: MUST bypass the REQ-089 default only when the User's Request explicitly indicates the specific compatibility support to implement.
 - **REQ-091**: MUST include in the `## Behavior` section of `change.md`, `cover.md`, `fix.md`, `implement.md`, `new.md`, and `refactor.md` a byte-identical bullet enforcing the REQ-089 default and the REQ-090 bypass.
-- **REQ-092**: MUST require each generated slash-command request with nonempty input to be self-contained for a new agent without access to the originating analysis.
-- **REQ-093**: MUST require each such request to include the objective, relevant context, constraints, evidence, and acceptance criteria available from the originating analysis.
-- **REQ-094**: MUST include a critical non-negotiable audit completion rule distinguishing Full-SRS Exhaustive Audits (`check.md`, `implement.md`, `cover.md` Step 1, or explicit request) from Impact-Scoped Verification Audits (`change.md`, `new.md`, `fix.md`, `refactor.md`).
-- **REQ-095**: MUST require every in-scope audited requirement ID to receive an `OK` or `FAIL` result with tooling-backed evidence pointers before advancing, delegating full-SRS audits to `/req-check` during impact-scoped verification.
+- **REQ-092**: MUST require each generated slash-command request with nonempty literal `text` to be self-contained and dependency-ordered for a new agent without access to the originating analysis.
+- **REQ-093**: MUST require each such request to include objective, context, constraints, file/line evidence (including `%%TEST_PATH%%` where relevant), acceptance criteria, and unknowns.
+- **REQ-094**: MUST distinguish Full-SRS Exhaustive Audits (`check.md`, `implement.md`, `cover.md` Step 1) from Impact-Scoped Verification Audits (`change.md`, `new.md`, `fix.md`, `refactor.md`), tracked via session-scoped `req-verification`.
+- **REQ-095**: MUST require every in-scope requirement ID to record `OK` or `FAIL` with tool-backed evidence via `req-verification` (`status` and `record`), delegating out-of-scope full audits to `/req-check`.
 - **REQ-096**: MUST require the rule to preserve defined audit scope despite iteration and context economy constraints and report exact line ranges from extraction or read tools without forcing `nl -ba`/`sed -n`.
-- **REQ-097**: MUST require the rule to continue incomplete audits autonomously in bounded batches and prevent staging or committing until the audit is complete.
-- **REQ-104**: MUST require audit records to enumerate every in-scope ID with pending, OK, or FAIL status and verifiable evidence for each examined ID.
-- **REQ-105**: MUST require audit records to identify the scope, current requirement and evidence versions, and the next ID to examine.
-- **REQ-106**: MUST require interrupted audits to report the concrete blocker, partial results, remaining IDs, and a self-contained resumption instruction without claiming success.
-- **REQ-107**: MUST require resumed audits to validate previous requirements and evidence against current state, reexamine affected IDs, and continue pending IDs.
-- **REQ-108**: MUST define audit record location, lifetime, and a fallback when durable storage is unavailable without assuming worktree persistence.
-- **REQ-109**: MUST require commit candidates to be attributed to the authorized task and verified, including intentional inherited worktree changes.
-- **REQ-110**: MUST block commits when changes are unrelated or cannot be attributed, preserving those changes without reset, clean, or stash.
-- **REQ-111**: MUST require workflows that cannot edit requirements to hand inherited SRS deltas to an appropriate requirements workflow without modifying or committing them.
-- **REQ-112**: MUST limit commits to verified intentional changes after applicable audits complete.
-- **REQ-113**: MUST resume an interrupted audit at its recorded workflow step after validating the effects of earlier completed steps.
-- **REQ-098**: MUST instruct agents in bundled prompts executing `req-static-check` to ignore static-analysis warnings and failures, including security and implementation findings, originating from external packages and dependencies outside the project code base.
-- **REQ-099**: MUST instruct agents in bundled prompts executing `req-static-check` to consider static-check OK when all project code-base issues are resolved even if the tool terminates in error due to external package or dependency failures.
+- **REQ-097**: MUST continue incomplete audits autonomously via `req-verification` bounded batches and block doc updates or delivery while any in-scope ID remains `PENDING` or `FAIL` or tool gates fail.
+- **REQ-104**: MUST track every in-scope audit ID (`PENDING`, `OK`, `FAIL`) and evidence via 2-action session-scoped `req-verification` (`status` and `record`) without manual `auditId` or `revision` parameters.
+- **REQ-105**: MUST obtain scope, pending/stale IDs, tool gates, and blockers from `req-verification({ "action": "status" })`.
+- **REQ-106**: MUST report the concrete blocker, partial ledger counts, remaining IDs, and self-contained resume instruction with `result: "error"` whenever auditing is interrupted.
+- **REQ-107**: MUST rely on `req-verification({ "action": "status" })` on resume and after edits to auto-invalidate stale verdicts and re-verify all `PENDING` or stale IDs before advancing.
+- **REQ-108**: MUST treat `req-verification` state as host-managed session storage with final JSON partial-ledger fallback when durable storage is unavailable.
+- **REQ-109**: MUST attribute all working-tree changes (staged, unstaged, untracked, renamed, deleted) to authorized task scope before delivery under `host-commit@1`.
+- **REQ-110**: MUST block delivery on unrelated or unattributed changes without deleting, resetting, cleaning, or stashing them.
+- **REQ-111**: MUST block non-SRS-editing workflows on inherited `REQUIREMENTS.md` deltas and hand them off via `/req-change` without editing or committing.
+- **REQ-112**: MUST gate delivery and `commit_message` emission on zero pending/failed `req-verification` IDs, passing tool gates, and verified in-scope changes.
+- **REQ-113**: MUST validate completed steps and resume pending verification via `req-verification({ "action": "status" })` when continuing an interrupted workflow.
+- **REQ-098**: MUST allow ignoring third-party dependency static-check findings only when isolated outside project code and project checks completed without `INCOMPLETE`.
+- **REQ-099**: MUST block immediately on `req-static-check` `INCOMPLETE` or missing checkers rather than treating empty output or third-party exemptions as `PASS`.
 - **REQ-100**: MUST include in the `## Absolute Rules, Non-Negotiable` section of every bundled prompt a byte-identical `CRITICAL` bullet forbidding any modification of pi-cli configuration or pi-usereq extension configuration.
 - **REQ-101**: MUST require that bullet to forbid such configuration modifications performed to make `req-static-check` tests pass.
 - **REQ-102**: MUST place that bullet as the first CRITICAL bullet of the `## Absolute Rules, Non-Negotiable` section in every bundled prompt.
 - **REQ-103**: MUST require that bullet to explicitly name `~/.pi` and `~/.config/pi-usereq` as non-modifiable configuration locations of the installed and running instances.
 - **REQ-114**: MUST require `create.md`, `recreate.md`, `renumber.md`, `workflow.md`, and `flowchart.md` to emit human-readable JSON response values in English because they accept no User Request input.
-- **REQ-115**: MUST define non-contradictory workflow-specific unit-test rules across `change.md`, `new.md`, `implement.md`, `cover.md`, `refactor.md`, and `check.md` aligning Scope, Implementation, and Verification steps.
+- **REQ-115**: MUST permit targeted static read-only inspection of `%%TEST_PATH%%` in `check.md` (for `TST-*` verification) while forbidding test execution and writes, aligning test rules across implementing prompts.
 - **REQ-116**: MUST bound static-check and unit-test fix loops across implementing prompts to at most 2 fix passes without contradictory unbounded retry wording.
-- **REQ-117**: MUST gate `WORKFLOW.md`, `REFERENCES.md`, and commit steps in implementing prompts on zero remaining `FAIL` requirements after verification, returning `result` set to `error` with handoff otherwise.
+- **REQ-117**: MUST gate `WORKFLOW.md`, `REFERENCES.md`, and delivery on zero `PENDING` or `FAIL` IDs and green tool gates in `req-verification`, returning `result: "error"` with handoff otherwise.
 - **REQ-118**: MUST enforce a uniform three-column incompatible-requirements conflict table in `requirement_delta` and `/req-change` handoff across `fix.md`, `refactor.md`, `cover.md`, `implement.md`, and `new.md`.
 - **REQ-119**: MUST deduplicate `%%GUIDELINES_FILES%%` bullets and instruct lazy language-scoped consultation of only relevant style-guide sections for modified files plus `RFC2119.md` when editing requirements.
 - **REQ-120**: MUST define `Design Delta` across `change.md`, `cover.md`, `fix.md`, `implement.md`, `new.md`, and `refactor.md` as impacted modules, interfaces, contracts, data flows, and requirement links, or an explicit N/A statement.
@@ -292,14 +292,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-122**: MUST standardize repository write-boundary prose to `active repository directory` and toolchain guidance to prefer `uv`, fall back to `.venv`, and use project-standard commands across bundled prompts.
 - **REQ-123**: MUST enforce define-once DAG call-trace expansion with compact reuse references and single-line role descriptions at most 120 characters across `WORKFLOW.md` generation and update steps.
 - **REQ-124**: MUST eliminate stray tab characters, theatrical hyperbole, misplaced copy-pasted rules, and unverified task-list tool assumptions across all bundled prompts.
-- **REQ-125**: MUST restrict every tool name referenced in bundled prompts to the verified pi-usereq tool whitelist and MUST set every bundled prompt front-matter `version` to `"0.15.0"`.
+- **REQ-125**: MUST restrict every tool name referenced in bundled prompts to the verified pi-usereq tool whitelist and synchronize prompt front-matter version across blueprints, rendered prompts, contract manifest, and README.md from one canonical version source.
 - **REQ-126**: MUST describe `%%DOC_PATH%%/REFERENCES.md` in `Source Code Analysis Toolkit` as compact per-file symbol tables (`Symbol | Kind | Vis | Lines | Brief | Satisfies`) without `@details` or `## Symbol Index`, ending with `## Requirement Traceability Index`.
-- **REQ-127**: MUST enforce exact per-prompt Pre-Execution Tool Availability Check lists matching each workflow's actually invoked pi-usereq tools across all 15 bundled prompts.
+- **REQ-127**: MUST enforce exact per-prompt Pre-Execution Tool Availability Check lists matching each workflow's declared tools (including `req-verification` on `check`, `new`, `change`, `fix`, `refactor`, `cover`, and `implement`).
 - **REQ-128**: MUST run `req-srs-lint` immediately after saving `%%DOC_PATH%%/REQUIREMENTS.md` in `write.md`, `create.md`, `recreate.md`, `change.md`, and `new.md`, allowing at most 2 corrective passes before aborting with `result` set to `error`.
 - **REQ-129**: MUST invoke `req-srs-lookup` with `include_next_ids: true` before assigning new requirement IDs in `change.md` and `new.md`.
-- **REQ-130**: MUST use `req-test` as the primary unit-test runner in `change.md`, `new.md`, `fix.md`, `cover.md`, `implement.md`, and `refactor.md`, falling back to `bash` only when inapplicable with justification in `verification_delta`.
+- **REQ-130**: MUST use `req-test` as primary test runner, searching documented test commands (`README.md`, `package.json`, `pyproject.toml`) for `req-test({ command })` on auto-detection failure rather than marking tests `N/A`.
 - **REQ-131**: MUST use `req-trace` to inspect requirement coverage, uncovered IDs, orphan `@satisfies` tags, and diff-impacted requirements in `analyze.md`, `check.md`, `change.md`, `new.md`, `fix.md`, `cover.md`, `implement.md`, and `refactor.md`.
-- **REQ-132**: MUST instruct `change.md`, `new.md`, and `implement.md` in Present results to emit `/req-readme` in `next_commands` when user-visible interfaces change and `/req-flowchart` when `FLOWCHART.md` exists and primary execution flows change.
+- **REQ-132**: MUST instruct `change.md`, `new.md`, and `implement.md` to emit `/req-readme` and/or `/req-flowchart` in `next_commands` (supporting simultaneous handoffs) using the preserved pre-commit change summary.
 - **REQ-133**: MUST extend `scripts/build_prompts.py` with `--contract` and `--check-contract` flags plus an importable `validate_contract` verifier without altering `--build` or `--check` behavior.
 - **REQ-134**: MUST emit `schemaVersion` 1, stable `X.Y.Z` `promptVersion` and `minPiUseReq`, sorted `capabilities`, sorted `files` entries, and sorted `workflows` entries in `pi-prompts-contract.json`.
 - **REQ-135**: MUST list in `files` exclusively sorted regular files under `prompts/`, `instructions/`, and `templates/` with POSIX relative paths, role, and lowercase 64-hex SHA-256 hashes, excluding `partials/`, `scripts/`, and the manifest itself.
@@ -314,10 +314,10 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **ANZ-STP-001**: MUST NOT embed a required-doc presence check step in `analyze.md` because doc validation is externalized outside the prompt.
 - **ANZ-STP-002**: MUST define the analysis step to run read-only `req-srs-lint` and `req-trace` before source reads and analyze the [User Request](#users-request).
 - **ANZ-STP-003**: MUST define the follow-up-dispatch step positioned between the analysis step and the present-results step in `analyze.md`.
-- **ANZ-STP-004**: MUST define mutually exclusive priority-ordered follow-up branches for `/req-fix`, `/req-new`, `/req-change`, `/req-cover`, `/req-implement`, `/req-refactor`, and doc-only workflows (`/req-readme`, `/req-workflow`, `/req-flowchart`, `/req-recreate`, `/req-renumber`).
-- **ANZ-STP-005**: MUST include each triggered follow-up command and actionable prompt text in `next_commands`.
+- **ANZ-STP-004**: MUST classify multi-intent requests per intent into dependency-ordered, deduplicated workflow commands (`/req-fix`, `/req-new`, `/req-change`, `/req-cover`, `/req-implement`, `/req-refactor`, `/req-check`, `/req-references`, `/req-write`, `/req-create`, `/req-recreate`, `/req-workflow`, `/req-flowchart`, `/req-readme`, `/req-renumber`) without auto-executing them.
+- **ANZ-STP-005**: MUST include every triggered follow-up command and literal self-contained prompt text referencing `%%TEST_PATH%%` where relevant in `next_commands`, forbidding management commands and self-loop `/req-analyze`.
 - **ANZ-STP-006**: MUST present the human-readable analysis report in the required JSON fields.
-- **ANZ-STP-007**: MUST include no follow-up command when no corresponding modification trigger is identified.
+- **ANZ-STP-007**: MUST emit an empty `next_commands` array when Step 1 identifies no required follow-up modification.
 
 ### 3.4 Change Prompt
 - **CHG-CTX-001**: MUST define `## Purpose` to evolve existing system behavior by updating the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), then implementing and verifying traced code/test deltas, enabling downstream LLM Agents to reason deterministically.
@@ -342,7 +342,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **CHK-CTX-003**: MUST define the `## Professional Personas` section to instruct: Act as a Senior System Engineer when analyzing source code and directory structures; Act as a Business Analyst when cross-referencing code findings with `%%DOC_PATH%%/REQUIREMENTS.md`; Act as a Technical Writer when producing the final analysis report; Act as a QA Auditor when reporting facts, requiring concrete evidence for every finding.
 - **CHK-CTX-004**: MUST define the `## Behavior` section to instruct: Only analyze the code and static-analysis execution results and present the results; make no changes; Do NOT create or modify tests; Report facts with file paths and line numbers or short code excerpts.
 - **CHK-STP-001**: MUST NOT embed a required-doc presence check step in `check.md` because doc validation is externalized outside the prompt.
-- **CHK-STP-002**: MUST define the coverage step to run read-only `req-srs-lint`, `req-trace`, and `req-static-check`, audit all requirements, emit `result: ok` cleanly or hand off `/req-cover`/`/req-fix` on FAIL.
+- **CHK-STP-002**: MUST run `req-srs-lint`, `req-trace`, `req-static-check`, and `req-verification`, blocking `ok` on lint `FAIL` or `INCOMPLETE` static-check, emitting `result: "error"` with `/req-fix`/`/req-cover` on violations, and `result: "ok"` only on full compliance.
 - **CHK-STP-003**: MUST define the present-results step to present human-readable results in the required JSON object.
 
 ### 3.6 Cover Prompt
@@ -563,8 +563,8 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **ICO-CTX-001**: MUST insert a `## Iteration and Context Economy` section in every prompt under `src/prompts/` immediately after `## Professional Personas` and immediately before `## Absolute Rules, Non-Negotiable`.
 - **ICO-CTX-002**: MUST compose `## Iteration and Context Economy` from `src/partials/iteration_economy.md`, keeping shared bullets byte-identical while scoping `req-srs-lookup`, `req-trace`, and source-search bullets to workflows whose declared tool sets include them.
 - **ICO-CTX-003**: MUST define the `## Iteration and Context Economy` section as a list of `CRITICAL` rules that are mandatory and non-negotiable.
-- **ICO-CTX-004**: MUST require the rules to instruct the agent to minimize the number of iterations by batching independent operations and dispatching parallel tool calls whenever no dependency forces sequencing.
-- **ICO-CTX-005**: MUST require agents to reuse files injected under `## Context Files` and prior tool results without repeated retrieval except for targeted canonical-document lookups under ICO-CTX-012.
+- **ICO-CTX-004**: MUST instruct agents to batch only independent read-only operations in parallel while keeping mutations and dependent checks strictly sequential.
+- **ICO-CTX-005**: MUST treat files injected under `## Context Files` as initial baseline evidence that MUST be refreshed from disk or tools after any mutation.
 - **ICO-CTX-006**: MUST require the rules to forbid restating requirement text, prior tool output, or unchanged file contents and to cite them by file path, symbol, and line range instead.
 - **ICO-CTX-007**: MUST require the rules to instruct the agent to add only information required by the active Step, a requirement ID, or explicit user-request text, omitting narration, filler, and speculative commentary.
 - **ICO-CTX-008**: MUST require code-aware prompts to analyze available in-context information from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md` before any in-scope source-file search.
@@ -572,14 +572,14 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **ICO-CTX-010**: MUST require the rules to instruct the agent to pause for a tool response only when a Step explicitly depends on it and to otherwise proceed autonomously without requesting confirmation.
 - **ICO-CTX-011**: MUST require the rules to govern how the agent organizes and sequences the work described in the `## Steps` section.
 
-- **ICO-CTX-012**: MUST permit targeted canonical-document lookups only for missing context or aggregation, prioritizing `req-srs-lookup` first in SRS-reading prompts before `ls`, `find`, `grep`, `read`, and `bash`.
+- **ICO-CTX-012**: MUST permit targeted canonical-document lookups for missing context or post-mutation refresh, prioritizing `req-srs-lookup` first when `REQUIREMENTS.md` exists and skipping initial lookup when absent in `create.md` or `write.md`.
 - **ICO-CTX-013**: MUST prioritize `req-trace` first for requirement-to-source-to-test traceability lookups in code-aware prompts before manual file searches.
 - **ICO-CTX-014**: MUST prioritize applicable tools for in-scope source searches in code-aware prompts in descending order: `req-trace` (when declared), `req-search`, `ls`, `find`, `req-files-search`, `grep`, `read`, `bash`.
 
 ### 3.20 Runtime and Automation
 - **ACT-001**: MUST run every GitHub Actions workflow job in this repository on Node24 or later and MUST NOT define Node20 fallback or transitional Node24-forcing environment overrides.
 - **ACT-002**: MUST pin every JavaScript-based action reference in project workflows to a version whose declared runtime is Node24 or later.
-- **ACT-003**: MUST preserve release-automation behavior for tag-triggered releases, including branch gating, changelog generation, and release-asset upload, when migrating to Node24-or-later runtimes.
+- **ACT-003**: MUST gate tag-triggered releases with exact origin/master ancestry (`git merge-base --is-ancestor`), run prompt/contract checks, unit tests, and tag-version alignment, and upload only `src/prompts/*`, `src/instructions/*`, `src/templates/*`, and `pi-prompts-contract.json`.
 - **ACT-004**: MUST restrict workflow jobs to GitHub-hosted `ubuntu-latest` runners, excluding Node24-incompatible targets such as macOS 13.4-or-lower and ARM32.
 
 ### 3.21 Agentic Text Authoring Guidance

@@ -88,7 +88,11 @@ class ContractManifestTest(unittest.TestCase):
 
         manifest = json.loads(committed_bytes.decode("utf-8"))
         self.assertEqual(manifest["schemaVersion"], 1)
-        self.assertIn("core@1", manifest["capabilities"])
+        self.assertEqual(manifest["minPiUseReq"], "0.113.0")
+        self.assertEqual(
+            manifest["capabilities"],
+            ["core@1", "result@1", "verification@1", "host-commit@1"],
+        )
         self.assertEqual(len(manifest["workflows"]), 15)
         kinds = {wf["name"]: wf["kind"] for wf in manifest["workflows"]}
         self.assertEqual(kinds["renumber"], "legacy")

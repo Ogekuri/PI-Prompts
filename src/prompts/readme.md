@@ -1,7 +1,7 @@
 ---
 description: "Update the root README using evidence of externally visible behavior."
 argument-hint: "Optionally describe additional README edits."
-version: "0.16.2"
+version: "0.16.3"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

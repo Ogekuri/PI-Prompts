@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.16.2](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.2) - 2026-12-21
+## [0.16.3](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.3) - 2026-12-21
 ### ⛰️  Features
 - add v1 pi-prompts-contract.json generator, verifier, and SRS requirements [useReq] *(contract)*
   Append additive SRS requirements DES-025 and REQ-133..REQ-137 defining the frozen v1 cross-repository contract manifest. Extend scripts/build_prompts.py with --contract, --check-contract, and importable validate_contract verifier; generate root pi-prompts-contract.json (capabilities: core@1, minPiUseReq: 0.112.1) and add offline unit tests in tests/test_contract_manifest.py.
@@ -12,6 +12,7 @@
   Add scripts/prompts_src/*.md version rule to .galias.conf and bump all 15 prompt blueprints to 0.16.0 to eliminate build_prompts drift.; Replace inline backticked %%COMMIT%% prose references with 'the commit step' and drop redundant enclosing backticks around %%GUIDELINES_FILES%%, %%SRC_PATHS%%, and %%TEST_PATH%%, regenerating src/prompts/*.md.; Strengthen validate_rendered_prompt in scripts/build_prompts.py to reject duplicate %%COMMIT%% and backticked block/path placeholders.; Derive expected prompt version dynamically from README.md and add regression unit tests in tests/test_phase2_contracts.py.
 
 ### 🚜  Changes
+- remove static version checks and regenerate contract in CI [useReq] *(release)*
 - upgrade CI release gates, small-LLM clarity, result@1, verification@1, and host-commit@1 [useReq] *(prompts)*
   Update SRS requirements (DES-024, ACT-003, REQ-021..132, ANZ-STP-004..007, CHK-STP-002, ICO-CTX-004..012) and implement P-C1..P-C4 + P-NEW-3. Harden release-markdown.yml with merge-base ancestry, pre-release checks, and explicit asset list excluding partials. Add upfront Workflow Contract tables, decision tables, per-prompt 40k char budget, analysis_toolkit in implement/create, multi-intent analyze routing, cover ok on verified coverage, result@1 examples, 2-action req-verification, host-commit@1 delivery, and clarity contract tests.
 
@@ -375,7 +376,7 @@
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
 - \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
-- \[0.16.2\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.2
+- \[0.16.3\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.3
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -392,4 +393,4 @@
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0
 [0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0
-[0.16.2]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.2
+[0.16.3]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.3

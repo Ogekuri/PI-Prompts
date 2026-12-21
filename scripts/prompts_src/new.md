@@ -1,7 +1,7 @@
 ---
 description: "Add new requirements and implement and verify the corresponding capability."
 argument-hint: "Describe the new capability and its constraints."
-version: "0.16.2"
+version: "0.16.3"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

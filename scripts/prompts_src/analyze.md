@@ -1,7 +1,7 @@
 ---
 description: "Analyze a request against project requirements and source evidence; select applicable follow-up workflows."
 argument-hint: "Describe the question or investigation."
-version: "0.16.2"
+version: "0.16.3"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

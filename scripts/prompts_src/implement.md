@@ -1,7 +1,7 @@
 ---
 description: "Implement and verify functionality specified by the existing SRS, including from scratch."
 argument-hint: "Optionally provide implementation context within the existing requirements."
-version: "0.16.4"
+version: "0.17.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

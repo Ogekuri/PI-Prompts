@@ -1,7 +1,7 @@
 ---
 description: "Generate and validate an SRS from existing repository implementation evidence."
 argument-hint: "No input required; uses the existing project source."
-version: "0.16.4"
+version: "0.17.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

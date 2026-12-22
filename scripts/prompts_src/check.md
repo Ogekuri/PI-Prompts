@@ -1,7 +1,7 @@
 ---
 description: "Audit every requirement against implementation evidence and report compliance gaps."
 argument-hint: "Optionally identify the requirements or context to check."
-version: "0.16.4"
+version: "0.17.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

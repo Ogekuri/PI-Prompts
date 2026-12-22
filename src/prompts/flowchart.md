@@ -1,7 +1,7 @@
 ---
 description: "Generate a Mermaid flowchart of the primary execution flow from source evidence."
 argument-hint: "No input required; analyzes the project source."
-version: "0.16.4"
+version: "0.17.0"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

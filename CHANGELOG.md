@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.16.4](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.4) - 2026-12-22
+## [0.17.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.17.0) - 2026-12-22
 ### ⛰️  Features
 - add v1 pi-prompts-contract.json generator, verifier, and SRS requirements [useReq] *(contract)*
   Append additive SRS requirements DES-025 and REQ-133..REQ-137 defining the frozen v1 cross-repository contract manifest. Extend scripts/build_prompts.py with --contract, --check-contract, and importable validate_contract verifier; generate root pi-prompts-contract.json (capabilities: core@1, minPiUseReq: 0.112.1) and add offline unit tests in tests/test_contract_manifest.py.
@@ -377,7 +377,7 @@
 - \[0.13.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.13.0
 - \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
 - \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
-- \[0.16.4\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.4
+- \[0.17.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.17.0
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -394,4 +394,4 @@
 [0.13.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.12.0..v0.13.0
 [0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0
 [0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0
-[0.16.4]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.16.4
+[0.17.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.17.0

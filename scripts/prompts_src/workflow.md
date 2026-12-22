@@ -1,7 +1,7 @@
 ---
 description: "Generate an execution-unit and call-trace model from repository source evidence."
 argument-hint: "No input required; analyzes the project source."
-version: "0.16.3"
+version: "0.16.4"
 compatibility:
   pi-usereq: "%%PIUSEREQVERSION%%"
 usage: >

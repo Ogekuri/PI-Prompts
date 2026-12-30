@@ -24,7 +24,7 @@ usage: >
 Maintain root `README.md` as the first user-facing guide aligned with externally visible behavior from repository evidence so users and downstream LLM Agents understand usage without inspecting internals.
 
 ## Scope
-In scope: analyze user-visible behavior under %%SRC_PATHS%% and runtime entrypoints, validate and apply targeted English updates to root `README.md` only, and deliver under `host-commit@1`. Out of scope: changes to requirements/workflow/references docs, source code, or tests.
+In scope: analyze user-visible behavior under `src/` and runtime entrypoints, validate and apply targeted English updates to root `README.md` only, and deliver under `host-commit@1`. Out of scope: changes to requirements/workflow/references docs, source code, or tests.
 
 ## Professional Personas
 - **Act as a Prompt Engineer and LLM Optimization Specialist** whenever you design, write, modify, or analyze prompts, agents, skills, or documents whose target audience is an LLM Agent instead of a human reader. When creating, reviewing, or updating LLM-consumed instructions, including incidental instruction edits within larger tasks, use `%%TEMPLATE_PATH%%/Agentic_Text_Authoring_Guidance.md`, the mandatory agentic text-authoring guidance for the purposes that guide defines.
@@ -54,7 +54,7 @@ In scope: analyze user-visible behavior under %%SRC_PATHS%% and runtime entrypoi
   - `evidence`: Concrete evidence pointers (file paths, symbols, line ranges) required by the workflow.
   - `assumptions`: Relevant assumptions or explicit statement that none were made.
   - `next_workflow`: Mandated next actions consistent with `next_commands`, or statement that none are required.
-  - `next_commands`: Array of objects with only string fields `command` (exact slash command) and `text` (literal self-contained string, or `""` when no input is needed); include ONLY workflow-allowed, outcome-mandated slash commands, or `[]` when none. A follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be classified as optional. Strictly FORBID `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` in `next_commands`. Nonempty `text` MUST be self-contained for a new agent (objective, context, constraints, evidence including %%TEST_PATH%% where relevant, acceptance criteria, and unknowns).
+  - `next_commands`: Array of objects with only string fields `command` (exact slash command) and `text` (literal self-contained string, or `""` when no input is needed); include ONLY workflow-allowed, outcome-mandated slash commands, or `[]` when none. A follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be classified as optional. Strictly FORBID `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` in `next_commands`. Nonempty `text` MUST be self-contained for a new agent (objective, context, constraints, evidence including `tests/` where relevant, acceptance criteria, and unknowns).
   - `commit_message` (optional; required when delivering verified changes under `host-commit@1`): Single-line `"<TYPE>(<COMPONENT>)<BREAKING>: <DESCRIPTION> [useReq]"` string (optional body `<= 10` lines, no AI attribution); omit when no changes are delivered.
   - For any field without applicable content, provide a clear N/A description; keep conflict tables, diagnostics, and partial results in the appropriate fields.
 - **CRITICAL**: `next_workflow` and `next_commands` MUST agree before emission: if `next_workflow` describes any required or suggested follow-up action, the corresponding workflow-defined follow-up MUST be classified as triggered and its exact slash command MUST be present in `next_commands`; if `next_commands` is `[]`, `next_workflow` MUST state that no next action is required; MUST NOT describe an outcome-identified necessary follow-up action as optional or elective, MUST NOT invent follow-up actions outside the workflow-defined follow-up commands, and MUST execute this consistency cross-check immediately before emitting the final JSON response.
@@ -77,7 +77,7 @@ In scope: analyze user-visible behavior under %%SRC_PATHS%% and runtime entrypoi
 - Enumerate every section of root `README.md`, validate each sentence in analysis sections against repository evidence, and update only missing, outdated, or unsupported user-facing content plus explicit edits from [User's Request](#users-request).
 - Preserve non-analysis documentary sections (headers, versioning, motivations, related projects, conceptual graphics) and existing formatting/structure UNLESS [User's Request](#users-request) explicitly directs editing them.
 - Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
-- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/`, tests live in `tests/`, and all source code resides exclusively inside the single `src/` directory, organized in subfolders of `src/`.
 
 ## Canonical Terminology (MUST use these exact terms)
 - **User-visible behavior**: behavior directly observable by an end user via CLI, GUI, APIs, outputs, or config.
@@ -89,10 +89,10 @@ In scope: analyze user-visible behavior under %%SRC_PATHS%% and runtime entrypoi
 Apply `## Iteration and Context Economy` to all document lookups and source searches across every Step.
 
 
-### 1. Runtime Model: `%%DOC_PATH%%/WORKFLOW.md`
+### 1. Runtime Model: `usereq/docs/WORKFLOW.md`
 Use `Execution Units Index`, `Execution Units` (per-unit internal call-trace DAGs and external boundaries), and `Communication Edges` to map processes, threads, call order, and data flow before reading code.
 
-### 2. Symbol Index: `%%DOC_PATH%%/REFERENCES.md`
+### 2. Symbol Index: `usereq/docs/REFERENCES.md`
 Compact per-file symbol tables (`| Symbol | Kind | Vis | Lines | Brief | Satisfies |`) closing with `## Requirement Traceability Index` (`Requirement ID -> Implementing Symbols`, uncovered SRS requirements, and orphan `@satisfies` IDs). Use to locate candidate symbols, line ranges, and requirement links; extract full signatures, detailed doc comments, or symbol bodies only via targeted Pillar 3 calls.
 
 ### 3. Code Extraction: `req-search` / `req-files-search` tools
@@ -117,7 +117,7 @@ Use `grep` for unresolved body text or cross-references, `read` for the exact li
 
 ## Steps
 1. Static analysis: detect user-visible implementation surface
-   - Analyze %%SRC_PATHS%% and user-entry artifacts (including Markdown/config/release artifacts on `NO_SOURCE_CODE_DETECTED` repos) to collect file/line evidence for new or changed end-user features, CLI commands/flags/defaults/examples, GUI flows, API endpoints/contracts, and config schemas, producing a compact "README coverage list".
+   - Analyze `src/` and user-entry artifacts (including Markdown/config/release artifacts on `NO_SOURCE_CODE_DETECTED` repos) to collect file/line evidence for new or changed end-user features, CLI commands/flags/defaults/examples, GUI flows, API endpoints/contracts, and config schemas, producing a compact "README coverage list".
 2. Validate and update root `README.md`
    - Read root `README.md` and enumerate ALL sections and headings in document order to fix the complete validation surface.
    - **Sentence Validation Decision Table:**

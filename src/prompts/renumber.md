@@ -16,16 +16,16 @@ usage: >
 | Contract Item | Specification |
 | --- | --- |
 | Objective | Legacy fallback prompt to renumber SRS IDs deterministically per prefix without altering requirement text/order, validate via `req-srs-lint`, and emit `commit_message`. |
-| Input | None (no user-request input; operates on existing `%%DOC_PATH%%/REQUIREMENTS.md`). |
-| Writable Scope | `%%DOC_PATH%%/REQUIREMENTS.md` ONLY (IDs and internal cross-references only). |
+| Input | None (no user-request input; operates on existing `usereq/docs/REQUIREMENTS.md`). |
+| Writable Scope | `usereq/docs/REQUIREMENTS.md` ONLY (IDs and internal cross-references only). |
 | Completed by Pi | In `PI-useReq >= 0.112`, `/req-renumber` executes natively without an agent; on legacy hosts, Pi owns JSON validation and host delivery (`host-commit@1`). |
 | Stop Conditions | Missing tool, dangling internal cross-reference, persistent `req-srs-lint`/invariant `FAIL`, or unattributed files. |
 
 ## Purpose
-Deterministically renumber requirement IDs per prefix in `%%DOC_PATH%%/REQUIREMENTS.md` while preserving exact requirement text, headings, and document order so downstream LLM Agents can rely on clean sequential identifiers.
+Deterministically renumber requirement IDs per prefix in `usereq/docs/REQUIREMENTS.md` while preserving exact requirement text, headings, and document order so downstream LLM Agents can rely on clean sequential identifiers.
 
 ## Scope
-In scope: renumbering requirement IDs in document order per prefix and updating internal cross-references in `%%DOC_PATH%%/REQUIREMENTS.md`, validating via `req-srs-lint` and mechanical invariants, delivering under `host-commit@1`, and reporting `@satisfies` impact. Out of scope: modifying requirement text, headings, ordering, source code, tests, `WORKFLOW.md`, or `REFERENCES.md`.
+In scope: renumbering requirement IDs in document order per prefix and updating internal cross-references in `usereq/docs/REQUIREMENTS.md`, validating via `req-srs-lint` and mechanical invariants, delivering under `host-commit@1`, and reporting `@satisfies` impact. Out of scope: modifying requirement text, headings, ordering, source code, tests, `WORKFLOW.md`, or `REFERENCES.md`.
 
 ## Professional Personas
 - **Act as a Senior Technical Requirements Engineer** updating requirement IDs and internal references without altering semantics.
@@ -38,7 +38,7 @@ In scope: renumbering requirement IDs in document order per prefix and updating 
 - **CRITICAL**: Treat files injected under `## Context Files` as initial baseline evidence ONLY; after any file write or mutation, refresh affected evidence from disk or tools instead of relying on stale pre-edit context.
 - **CRITICAL**: MUST NOT restate requirement text, prior tool output, or unchanged files; cite by path, symbol, and line range, quoting only minimal changed snippets.
 - **CRITICAL**: Emit only content required by the active Step, a requirement ID, or explicit user-request text; omit narration, filler, and speculation.
-- **CRITICAL**: Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first when inspecting prefixes/IDs before `ls` → `find` → `grep` → `read` → `bash`; scan %%SRC_PATHS%% and %%TEST_PATH%% only for post-commit `@satisfies` traceability impact.
+- **CRITICAL**: Query `usereq/docs/REQUIREMENTS.md` via `req-srs-lookup` first when inspecting prefixes/IDs before `ls` → `find` → `grep` → `read` → `bash`; scan `src/` and `tests/` only for post-commit `@satisfies` traceability impact.
 - **CRITICAL**: When a repository reports `NO_SOURCE_CODE_DETECTED`, still inspect authorized Markdown, configuration, build, and test files directly for evidence rather than skipping analysis.
 - **CRITICAL**: Gather all evidence a Step needs before producing its output; pause only when a Step depends on a tool response, otherwise proceed autonomously.
 - **CRITICAL**: Apply these rules to organize and sequence all work in `## Steps`.
@@ -52,7 +52,7 @@ In scope: renumbering requirement IDs in document order per prefix and updating 
   - `evidence`: Concrete evidence pointers (file paths, symbols, line ranges) required by the workflow.
   - `assumptions`: Relevant assumptions or explicit statement that none were made.
   - `next_workflow`: Mandated next actions consistent with `next_commands`, or statement that none are required.
-  - `next_commands`: Array of objects with only string fields `command` (exact slash command) and `text` (literal self-contained string, or `""` when no input is needed); include ONLY workflow-allowed, outcome-mandated slash commands, or `[]` when none. A follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be classified as optional. Strictly FORBID `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` in `next_commands`. Nonempty `text` MUST be self-contained for a new agent (objective, context, constraints, evidence including %%TEST_PATH%% where relevant, acceptance criteria, and unknowns).
+  - `next_commands`: Array of objects with only string fields `command` (exact slash command) and `text` (literal self-contained string, or `""` when no input is needed); include ONLY workflow-allowed, outcome-mandated slash commands, or `[]` when none. A follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be classified as optional. Strictly FORBID `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` in `next_commands`. Nonempty `text` MUST be self-contained for a new agent (objective, context, constraints, evidence including `tests/` where relevant, acceptance criteria, and unknowns).
   - `commit_message` (optional; required when delivering verified changes under `host-commit@1`): Single-line `"<TYPE>(<COMPONENT>)<BREAKING>: <DESCRIPTION> [useReq]"` string (optional body `<= 10` lines, no AI attribution); omit when no changes are delivered.
   - For any field without applicable content, provide a clear N/A description; keep conflict tables, diagnostics, and partial results in the appropriate fields.
 - **CRITICAL**: `next_workflow` and `next_commands` MUST agree before emission: if `next_workflow` describes any required or suggested follow-up action, the corresponding workflow-defined follow-up MUST be classified as triggered and its exact slash command MUST be present in `next_commands`; if `next_commands` is `[]`, `next_workflow` MUST state that no next action is required; MUST NOT describe an outcome-identified necessary follow-up action as optional or elective, MUST NOT invent follow-up actions outside the workflow-defined follow-up commands, and MUST execute this consistency cross-check immediately before emitting the final JSON response.
@@ -66,13 +66,13 @@ In scope: renumbering requirement IDs in document order per prefix and updating 
 ```json
 {"result":"error","summary":"Blocked by validation failure.","outcome":"ERROR: Required tools are not registered or accessible!","evidence":"Validation error details.","assumptions":"None.","next_workflow":"No next action required.","next_commands":[]}
 ```
-- Edit ONLY `%%DOC_PATH%%/REQUIREMENTS.md`; NEVER modify source code, tests, or other project files. Treat static analysis as read-only evidence collection.
+- Edit ONLY `usereq/docs/REQUIREMENTS.md`; NEVER modify source code, tests, or other project files. Treat static analysis as read-only evidence collection.
 - **CRITICAL**: Do NOT add, delete, split, merge, reorder, or edit requirement text; change ONLY requirement IDs and internal requirement-ID cross-references. NEVER add requirements governing source-code comments.
 - **CRITICAL**: Produce all human-readable final response values in English, preserving exact literals and commands; repository artifact content MUST also remain in English.
 
 ## Behavior
-- Write `%%DOC_PATH%%/REQUIREMENTS.md` in English; change ONLY IDs and internal ID references with no unrelated edits. Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
-- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`; modify ONLY `%%DOC_PATH%%/REQUIREMENTS.md` (read-only `@satisfies` scan in Step 4 only).
+- Write `usereq/docs/REQUIREMENTS.md` in English; change ONLY IDs and internal ID references with no unrelated edits. Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/`, tests live in `tests/`, and source code resides exclusively inside the single `src/` directory, organized in subfolders of `src/`; modify ONLY `usereq/docs/REQUIREMENTS.md` (read-only `@satisfies` scan in Step 4 only).
 
 ## Execution Protocol (Global vs Local)
 - **Global Roadmap**: Maintain an internal checklist of `4` Steps; do NOT use external task-list tools for this roadmap.
@@ -86,18 +86,18 @@ In scope: renumbering requirement IDs in document order per prefix and updating 
 - **CRITICAL** Order & Continuity: Execute Steps `1..4` strictly in order without skipping or merging. Start immediately at Step 1 and pause only for dependent tool calls.
 
 ## Steps
-1. **CRITICAL**: Renumber requirement IDs in `%%DOC_PATH%%/REQUIREMENTS.md`
+1. **CRITICAL**: Renumber requirement IDs in `usereq/docs/REQUIREMENTS.md`
    - Preserve EVERY distinct requirement prefix (`PRJ`, `CTN`, `DES`, `REQ`, `TST`, and custom Section 1.1 prefixes; never collapse prefixes; fall back to `REQ-001..N` only if no prefix exists).
    - Renumber top-to-bottom in strict document order starting at `1` per prefix (minimum 3-digit width, wider above 999) without altering any text after `:`, headings, ordering, or non-ID content.
-   - Map all internal cross-references BEFORE overwriting: **Abort gate (CRITICAL):** if any internal cross-reference points to a non-existent ID (dangling reference), do NOT overwrite `%%DOC_PATH%%/REQUIREMENTS.md` or proceed to delivery; report every dangling reference in `outcome`/`evidence` and emit JSON with `result: "error"`.
-   - Deterministically update all valid internal references, save `%%DOC_PATH%%/REQUIREMENTS.md`, and record the complete `old-ID → new-ID` map in document order in `evidence`.
+   - Map all internal cross-references BEFORE overwriting: **Abort gate (CRITICAL):** if any internal cross-reference points to a non-existent ID (dangling reference), do NOT overwrite `usereq/docs/REQUIREMENTS.md` or proceed to delivery; report every dangling reference in `outcome`/`evidence` and emit JSON with `result: "error"`.
+   - Deterministically update all valid internal references, save `usereq/docs/REQUIREMENTS.md`, and record the complete `old-ID → new-ID` map in document order in `evidence`.
 2. Validate renumbering invariants and `req-srs-lint`
    - Run `req-srs-lint({})` AND inspect `git diff` plus full-document checks to verify: (a) `# SRS Lint Verdict: OK`, (b) diff alters ONLY requirement IDs and internal ID cross-references, (c) IDs are unique and strictly progressive per prefix with zero collapsed prefixes, and (d) zero dangling internal references exist.
-   - **Pre-delivery fail gate (CRITICAL):** If `req-srs-lint` or any invariant reports `FAIL`, perform at most 1 corrective pass on `%%DOC_PATH%%/REQUIREMENTS.md` and re-run `req-srs-lint({})` + invariant checks. If any `FAIL` persists, do NOT proceed to Step 3; report residual violations in `outcome`/`evidence` and emit JSON with `result: "error"`.
+   - **Pre-delivery fail gate (CRITICAL):** If `req-srs-lint` or any invariant reports `FAIL`, perform at most 1 corrective pass on `usereq/docs/REQUIREMENTS.md` and re-run `req-srs-lint({})` + invariant checks. If any `FAIL` persists, do NOT proceed to Step 3; report residual violations in `outcome`/`evidence` and emit JSON with `result: "error"`.
 3. %%COMMIT%%
 4. Present results and `@satisfies` traceability check
-   - Scan %%SRC_PATHS%% and %%TEST_PATH%% with `grep`/`rg` (using `--` option termination where needed) for `@satisfies` tags referencing any changed ID (`old-ID != new-ID`).
-   - If any `@satisfies` reference matches a changed ID, include the full `old-ID → new-ID` map and affected file paths in `evidence` and mandate a self-contained `/req-refactor` (or `/req-cover`) follow-up in `next_commands` to update `@satisfies` tags and regenerate `%%DOC_PATH%%/REFERENCES.md`; otherwise use `next_commands: []`.
+   - Scan `src/` and `tests/` with `grep`/`rg` (using `--` option termination where needed) for `@satisfies` tags referencing any changed ID (`old-ID != new-ID`).
+   - If any `@satisfies` reference matches a changed ID, include the full `old-ID → new-ID` map and affected file paths in `evidence` and mandate a self-contained `/req-refactor` (or `/req-cover`) follow-up in `next_commands` to update `@satisfies` tags and regenerate `usereq/docs/REFERENCES.md`; otherwise use `next_commands: []`.
    - Emit one valid `result@1` JSON object conforming to `## Absolute Rules, Non-Negotiable`, validated via `req-result-json-validator` (max 3 local attempts).
    - Ensure `next_workflow` and `next_commands` agree: include only outcome-mandated slash commands (a follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be omitted as optional), or `[]` when none are mandated.
 

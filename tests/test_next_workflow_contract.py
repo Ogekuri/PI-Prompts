@@ -171,7 +171,8 @@ class NextWorkflowContractTest(unittest.TestCase):
         self.assertIn(_TRIGGER_SENTENCE, analyze)
         self.assertIn("classify EACH distinct intent independently", analyze)
         self.assertIn("Dependency-order and deduplicate triggered entries", analyze)
-        self.assertIn("%%TEST_PATH%%", analyze)
+        self.assertIn("`tests/`", analyze)
+        self.assertNotIn("%%TEST_PATH%%", analyze)
         self.assertIn("NEVER auto-execute follow-up workflows", analyze)
         for cmd in (
             "/req-fix",

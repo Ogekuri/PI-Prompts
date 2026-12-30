@@ -107,25 +107,20 @@ ALLOWED_PLACEHOLDERS = frozenset(
         "%%ARGS%%",
         "%%COMMIT%%",
         "%%CONTEXT_FILES%%",
-        "%%DOC_PATH%%",
         "%%GUIDELINES_FILES%%",
         "%%PIUSEREQVERSION%%",
         "%%PROMPT%%",
-        "%%SRC_PATHS%%",
         "%%TEMPLATE_PATH%%",
-        "%%TEST_PATH%%",
     }
 )
 
 #: @brief Placeholders that MUST NOT be wrapped in inline backticks.
-#: @details `%%COMMIT%%` expands a multi-line instruction block; path list
-#: placeholders already emit per-entry backticks in PI-useReq.
+#: @details `%%COMMIT%%` expands a multi-line instruction block;
+#: `%%GUIDELINES_FILES%%` already emits per-entry backticks in PI-useReq.
 #: @satisfies DES-004, REQ-017, REQ-032
 _FORBIDDEN_BACKTICKED_PLACEHOLDERS = (
     "%%COMMIT%%",
     "%%GUIDELINES_FILES%%",
-    "%%SRC_PATHS%%",
-    "%%TEST_PATH%%",
 )
 
 #: @brief Exact allowlist of real pi-usereq agentic tool names.
@@ -721,11 +716,11 @@ _PRE_EXEC_LINE_RE = re.compile(
 _PRESETS: dict[str, dict[str, str]] = {
     "LOOKUP_RULES": {
         "srs_code_trace": (
-            "- **CRITICAL**: Before any source search, analyze available context from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md`. Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first (IDs, ranges, prefix, section, regex, `include_next_ids: true`) before `ls` → `find` → `grep` → `read` → `bash`.\n"
+            "- **CRITICAL**: Before any source search, analyze available context from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md`. Query `usereq/docs/REQUIREMENTS.md` via `req-srs-lookup` first (IDs, ranges, prefix, section, regex, `include_next_ids: true`) before `ls` → `find` → `grep` → `read` → `bash`.\n"
             "- **CRITICAL**: For requirement-to-source-to-test traceability (coverage, `mode: \"uncovered\"`, `mode: \"orphans\"`, or `file` impact), run `req-trace` first; for other in-scope source searches use `req-search` → `ls` → `find` → `req-files-search` → `grep` → `read` → `bash`, stopping once evidence suffices."
         ),
         "srs_code": (
-            "- **CRITICAL**: Before any source search, analyze available context from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md`. Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first before `ls` → `find` → `grep` → `read` → `bash`.\n"
+            "- **CRITICAL**: Before any source search, analyze available context from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md`. Query `usereq/docs/REQUIREMENTS.md` via `req-srs-lookup` first before `ls` → `find` → `grep` → `read` → `bash`.\n"
             "- **CRITICAL**: For in-scope source searches, use `req-search` → `ls` → `find` → `req-files-search` → `grep` → `read` → `bash`, stopping once evidence suffices."
         ),
         "code_only": (
@@ -733,10 +728,10 @@ _PRESETS: dict[str, dict[str, str]] = {
             "- **CRITICAL**: For in-scope source searches, use `req-search` → `ls` → `find` → `req-files-search` → `grep` → `read` → `bash`, stopping once evidence suffices."
         ),
         "srs_only_write": (
-            "- **CRITICAL**: Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first (before `ls` → `find` → `grep` → `read` → `bash`) only for missing context; do NOT inspect repository source code, `WORKFLOW.md`, or `REFERENCES.md` in this source-free workflow."
+            "- **CRITICAL**: Query `usereq/docs/REQUIREMENTS.md` via `req-srs-lookup` first (before `ls` → `find` → `grep` → `read` → `bash`) only for missing context; do NOT inspect repository source code, `WORKFLOW.md`, or `REFERENCES.md` in this source-free workflow."
         ),
         "srs_only_renumber": (
-            "- **CRITICAL**: Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first when inspecting prefixes/IDs before `ls` → `find` → `grep` → `read` → `bash`; scan %%SRC_PATHS%% and %%TEST_PATH%% only for post-commit `@satisfies` traceability impact."
+            "- **CRITICAL**: Query `usereq/docs/REQUIREMENTS.md` via `req-srs-lookup` first when inspecting prefixes/IDs before `ls` → `find` → `grep` → `read` → `bash`; scan `src/` and `tests/` only for post-commit `@satisfies` traceability impact."
         ),
     },
     "TOOLKIT_SRS_TRACE": {

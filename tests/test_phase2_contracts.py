@@ -223,14 +223,14 @@ class BuildPromptsAtomicTest(unittest.TestCase):
         """
         @brief Verifies valid prompt text passes static validation.
         @details Checks single `%%ARGS%%`, single unbackticked `%%COMMIT%%`,
-        unbackticked path/guideline placeholders, and verified tool names.
+        hardcoded literal paths, unbackticked `%%GUIDELINES_FILES%%`, and verified tool names.
         @return {None} No return value.
-        @satisfies DES-004, REQ-017, REQ-032, REQ-124, REQ-125
+        @satisfies DES-004, REQ-017, REQ-032, REQ-124, REQ-125, REQ-138
         """
         sample = (
             "# Title\n"
-            "Use `req-srs-lookup` on `%%DOC_PATH%%/REQUIREMENTS.md`, "
-            "%%SRC_PATHS%%, %%TEST_PATH%%, and %%GUIDELINES_FILES%%.\n"
+            "Use `req-srs-lookup` on `usereq/docs/REQUIREMENTS.md`, "
+            "`src/`, `tests/`, and %%GUIDELINES_FILES%%.\n"
             "1. %%COMMIT%%\n"
             "%%ARGS%%\n"
         )
@@ -254,15 +254,18 @@ class BuildPromptsAtomicTest(unittest.TestCase):
 
     def test_validate_rendered_prompt_rejects_backticked_path_placeholders(self) -> None:
         """
-        @brief Verifies inline-backticked path/guideline placeholders raise `ValueError`.
-        @details PI-useReq wraps each path entry in backticks during expansion;
-        enclosing these placeholders in outer backticks produces broken Markdown.
+        @brief Verifies inline-backticked guideline placeholders and removed path placeholders raise `ValueError`.
+        @details PI-useReq wraps each guideline entry in backticks during expansion;
+        legacy path placeholders (`%%DOC_PATH%%`, `%%SRC_PATHS%%`, `%%TEST_PATH%%`) are rejected unconditionally.
         @return {None} No return value.
-        @satisfies DES-004, REQ-017
+        @satisfies DES-004, REQ-017, REQ-138
         """
         for bad_text in (
             "Consult `%%GUIDELINES_FILES%%` for style rules.\n",
+            "Read `%%DOC_PATH%%/REQUIREMENTS.md`.\n",
+            "Scan %%SRC_PATHS%% for tags.\n",
             "Scan `%%SRC_PATHS%%` for tags.\n",
+            "Scan %%TEST_PATH%% for tests.\n",
             "Scan `%%TEST_PATH%%` for tests.\n",
         ):
             with self.subTest(bad_text=bad_text), self.assertRaises(ValueError):
@@ -372,7 +375,10 @@ class BuildPromptsAtomicTest(unittest.TestCase):
             "omit_commit": valid_fix.replace("%%COMMIT%%", "Commit manually."),
             "omit_context_files": valid_fix.replace("%%CONTEXT_FILES%%", ""),
             "lowercase_args": valid_fix.replace("%%ARGS%%", "%%args%%"),
-            "malformed_doc_path": valid_fix.replace("%%DOC_PATH%%", "%%DOC-PATH%%", 1),
+            "malformed_template_path": valid_fix.replace("%%TEMPLATE_PATH%%", "%%TEMPLATE-PATH%%", 1),
+            "removed_doc_path": valid_fix.replace("usereq/docs/", "%%DOC_PATH%%/", 1),
+            "removed_src_paths": valid_fix.replace("`src/`", "%%SRC_PATHS%%", 1),
+            "removed_test_path": valid_fix.replace("`tests/`", "%%TEST_PATH%%", 1),
             "leftover_include": valid_fix.replace("## Purpose\n", "## Purpose\n{{INCLUDE: bad}}\n", 1),
             "slash_command_as_tool": valid_fix.replace("`req-search`", "`req-fix`", 1),
             "bogus_tool_call": valid_fix.replace("req-trace(", "req-bogus(", 1),
@@ -626,11 +632,12 @@ class Phase2PromptContractsTest(unittest.TestCase):
 
     def test_hardcoded_single_src_layout_contract(self) -> None:
         """
-        @brief Verifies hardcoded single-`src/` layout rules and `%%SRC_PATHS%%` preservation.
+        @brief Verifies hardcoded single-`src/` layout rules and complete removal of legacy path tokens.
         @return {None} No return value.
         @satisfies DES-024, REQ-017, REQ-138, REQ-139, REQ-140
         """
         prompts = _read_all_prompts()
+        removed_tokens = ("%%DOC_PATH%%", "%%SRC_PATHS%%", "%%TEST_PATH%%")
         code_modifying = (
             "change.md",
             "cover.md",
@@ -642,18 +649,20 @@ class Phase2PromptContractsTest(unittest.TestCase):
         for name, text in prompts.items():
             with self.subTest(prompt=name):
                 self.assertIn("Fixed project layout (non-configurable, zero multi-folder source support)", text)
-                self.assertIn("`usereq/docs/` (`%%DOC_PATH%%`)", text)
-                self.assertIn("`tests/` (%%TEST_PATH%%)", text)
-                self.assertIn("single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility)", text)
+                self.assertIn("canonical docs live in `usereq/docs/`", text)
+                self.assertIn("tests live in `tests/`", text)
+                self.assertIn("single `src/` directory", text)
                 self.assertIn("subfolders of `src/`", text)
-                self.assertNotIn("`%%SRC_PATHS%%`", text)
+                self.assertNotIn("retained solely for", text)
+                for token in removed_tokens:
+                    self.assertNotIn(token, text)
                 self.assertLessEqual(len(text), 40_000)
                 if name in code_modifying:
                     self.assertIn("ALL source code MUST reside ONLY inside the single `src/` directory", text)
                     self.assertIn("Error: no source files found in configured directories.", text)
                     self.assertIn("scanning covers only the single `src/` directory", text)
         self.assertIn(
-            "strictly under %%SRC_PATHS%% (`src/`) and %%TEST_PATH%% (`tests/`) as needed",
+            "strictly under `src/` and `tests/` as needed",
             prompts["implement.md"],
         )
         self.assertIn(
@@ -661,8 +670,24 @@ class Phase2PromptContractsTest(unittest.TestCase):
             prompts["write.md"],
         )
         readme = (_REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("retained solely for `PI-useReq` contract compatibility", readme)
+        self.assertNotIn("retained solely for", readme)
         self.assertIn("hardcoded single source directory `src/`", readme)
+        self.assertIn("hardcoded directory `usereq/docs/`", readme)
+        self.assertIn("hardcoded directory `tests/`", readme)
+
+        scan_paths = (
+            list((_REPO_ROOT / "src" / "prompts").glob("*.md"))
+            + list((_REPO_ROOT / "src" / "partials").glob("*.md"))
+            + list((_REPO_ROOT / "src" / "instructions").glob("*.md"))
+            + list((_REPO_ROOT / "src" / "templates").glob("*.md"))
+            + list((_REPO_ROOT / "scripts" / "prompts_src").glob("*.md"))
+            + [_REPO_ROOT / "README.md", _REPO_ROOT / "usereq" / "docs" / "REQUIREMENTS.md"]
+        )
+        for path in scan_paths:
+            content = path.read_text(encoding="utf-8")
+            with self.subTest(artifact=str(path.relative_to(_REPO_ROOT))):
+                for token in removed_tokens:
+                    self.assertNotIn(token, content)
 
     def test_wp16_conditional_readme_and_flowchart_handoffs(self) -> None:
         """
@@ -675,7 +700,7 @@ class Phase2PromptContractsTest(unittest.TestCase):
             with self.subTest(prompt=name):
                 self.assertIn("`/req-readme`", prompts[name])
                 self.assertIn("`/req-flowchart`", prompts[name])
-                self.assertIn("%%DOC_PATH%%/FLOWCHART.md", prompts[name])
+                self.assertIn("usereq/docs/FLOWCHART.md", prompts[name])
 
     def test_per_prompt_clarity_size_budget(self) -> None:
         """
@@ -752,10 +777,14 @@ class Phase2PromptContractsTest(unittest.TestCase):
                 for token in (
                     "%%COMMIT%%",
                     "%%GUIDELINES_FILES%%",
+                ):
+                    self.assertNotIn(f"`{token}`", text)
+                for removed in (
+                    "%%DOC_PATH%%",
                     "%%SRC_PATHS%%",
                     "%%TEST_PATH%%",
                 ):
-                    self.assertNotIn(f"`{token}`", text)
+                    self.assertNotIn(removed, text)
                 self.assertEqual(text.count("%%CONTEXT_FILES%%"), 1)
                 self.assertTrue(text.rstrip().endswith("%%CONTEXT_FILES%%"))
 
@@ -800,7 +829,7 @@ class Phase2PromptContractsTest(unittest.TestCase):
         @satisfies REQ-028, REQ-098, REQ-099, REQ-115, CHK-STP-002
         """
         check_text = _read_all_prompts()["check.md"]
-        self.assertIn("targeted static read-only inspection of %%TEST_PATH%% for `TST-*`", check_text)
+        self.assertIn("targeted static read-only inspection of `tests/` for `TST-*`", check_text)
         self.assertIn("`req-srs-lint({})` reports `# SRS Lint Verdict: FAIL`", check_text)
         self.assertIn("Block `result: \"ok\"`", check_text)
         self.assertIn("`req-static-check` returns `INCOMPLETE` or missing checker", check_text)

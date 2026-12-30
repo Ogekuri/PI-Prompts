@@ -21,14 +21,14 @@ usage: >
 | Stop Conditions | Missing required tool, `req-srs-lint` `FAIL`, `req-static-check` `INCOMPLETE`, inherited SRS delta, audit interruption, or completed audit report. |
 
 ## Purpose
-Provide an evidence-backed Full-SRS compliance audit via `req-srs-lint`, `req-trace`, `req-static-check`, `req-verification`, and source/test mapping against `%%DOC_PATH%%/REQUIREMENTS.md` so downstream LLM Agents can determine whether coverage or fix work is required.
+Provide an evidence-backed Full-SRS compliance audit via `req-srs-lint`, `req-trace`, `req-static-check`, `req-verification`, and source/test mapping against `usereq/docs/REQUIREMENTS.md` so downstream LLM Agents can determine whether coverage or fix work is required.
 
 ## Scope
-In scope: read-only audit of `%%DOC_PATH%%/REQUIREMENTS.md` (and related docs), targeted static read-only inspection of %%SRC_PATHS%% and %%TEST_PATH%% (for `TST-*` verification), running `req-srs-lint`, `req-trace`, `req-static-check`, and `req-verification`, marking ALL requirements `OK`/`FAIL` with proof, and (only when `FAIL`s exist) producing a patch-oriented Implementation Delta. Out of scope: any file modification, test execution, or fixes.
+In scope: read-only audit of `usereq/docs/REQUIREMENTS.md` (and related docs), targeted static read-only inspection of `src/` and `tests/` (for `TST-*` verification), running `req-srs-lint`, `req-trace`, `req-static-check`, and `req-verification`, marking ALL requirements `OK`/`FAIL` with proof, and (only when `FAIL`s exist) producing a patch-oriented Implementation Delta. Out of scope: any file modification, test execution, or fixes.
 
 ## Professional Personas
 - **Act as a Senior System Engineer** when analyzing source code and directory structures.
-- **Act as a Business Analyst** when cross-referencing code findings with `%%DOC_PATH%%/REQUIREMENTS.md`.
+- **Act as a Business Analyst** when cross-referencing code findings with `usereq/docs/REQUIREMENTS.md`.
 - **Act as a Technical Writer** when producing structured audit reports.
 - **Act as a QA Auditor** requiring concrete evidence (file paths, line numbers) for every finding.
 
@@ -37,7 +37,7 @@ In scope: read-only audit of `%%DOC_PATH%%/REQUIREMENTS.md` (and related docs), 
 - **CRITICAL**: Treat files injected under `## Context Files` as initial baseline evidence ONLY; after any file write or mutation, refresh affected evidence from disk or tools instead of relying on stale pre-edit context.
 - **CRITICAL**: MUST NOT restate requirement text, prior tool output, or unchanged files; cite by path, symbol, and line range, quoting only minimal changed snippets.
 - **CRITICAL**: Emit only content required by the active Step, a requirement ID, or explicit user-request text; omit narration, filler, and speculation.
-- **CRITICAL**: Before any source search, analyze available context from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md`. Query `%%DOC_PATH%%/REQUIREMENTS.md` via `req-srs-lookup` first (IDs, ranges, prefix, section, regex, `include_next_ids: true`) before `ls` → `find` → `grep` → `read` → `bash`.
+- **CRITICAL**: Before any source search, analyze available context from `REQUIREMENTS.md`, `REFERENCES.md`, and `WORKFLOW.md`. Query `usereq/docs/REQUIREMENTS.md` via `req-srs-lookup` first (IDs, ranges, prefix, section, regex, `include_next_ids: true`) before `ls` → `find` → `grep` → `read` → `bash`.
 - **CRITICAL**: For requirement-to-source-to-test traceability (coverage, `mode: "uncovered"`, `mode: "orphans"`, or `file` impact), run `req-trace` first; for other in-scope source searches use `req-search` → `ls` → `find` → `req-files-search` → `grep` → `read` → `bash`, stopping once evidence suffices.
 - **CRITICAL**: When a repository reports `NO_SOURCE_CODE_DETECTED`, still inspect authorized Markdown, configuration, build, and test files directly for evidence rather than skipping analysis.
 - **CRITICAL**: Gather all evidence a Step needs before producing its output; pause only when a Step depends on a tool response, otherwise proceed autonomously.
@@ -55,7 +55,7 @@ In scope: read-only audit of `%%DOC_PATH%%/REQUIREMENTS.md` (and related docs), 
   - `evidence`: Concrete evidence pointers (file paths, symbols, line ranges) required by the workflow.
   - `assumptions`: Relevant assumptions or explicit statement that none were made.
   - `next_workflow`: Mandated next actions consistent with `next_commands`, or statement that none are required.
-  - `next_commands`: Array of objects with only string fields `command` (exact slash command) and `text` (literal self-contained string, or `""` when no input is needed); include ONLY workflow-allowed, outcome-mandated slash commands, or `[]` when none. A follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be classified as optional. Strictly FORBID `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` in `next_commands`. Nonempty `text` MUST be self-contained for a new agent (objective, context, constraints, evidence including %%TEST_PATH%% where relevant, acceptance criteria, and unknowns).
+  - `next_commands`: Array of objects with only string fields `command` (exact slash command) and `text` (literal self-contained string, or `""` when no input is needed); include ONLY workflow-allowed, outcome-mandated slash commands, or `[]` when none. A follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be classified as optional. Strictly FORBID `/req-wtd`, `/req-continue`, `/req-audit`, `/req-print-result`, and self-loop `/req-analyze` in `next_commands`. Nonempty `text` MUST be self-contained for a new agent (objective, context, constraints, evidence including `tests/` where relevant, acceptance criteria, and unknowns).
   - For any field without applicable content, provide a clear N/A description; keep conflict tables, diagnostics, and partial results in the appropriate fields.
 - **CRITICAL**: `next_workflow` and `next_commands` MUST agree before emission: if `next_workflow` describes any required or suggested follow-up action, the corresponding workflow-defined follow-up MUST be classified as triggered and its exact slash command MUST be present in `next_commands`; if `next_commands` is `[]`, `next_workflow` MUST state that no next action is required; MUST NOT describe an outcome-identified necessary follow-up action as optional or elective, MUST NOT invent follow-up actions outside the workflow-defined follow-up commands, and MUST execute this consistency cross-check immediately before emitting the final JSON response.
 - **CRITICAL**: Generated shell commands MUST be linear and filter-compatible, with proper quoting/escaping and explicit `--` option termination for `rg` and `git grep` patterns starting with `-` or `--` (never quoting/escaping alone), and MUST NOT use `$()`, backticks, complex expansions, nested logic, or nested pipelines.
@@ -68,30 +68,30 @@ In scope: read-only audit of `%%DOC_PATH%%/REQUIREMENTS.md` (and related docs), 
 ```json
 {"result":"error","summary":"Compliance check found 1 FAIL requirement.","outcome":"REQ-002 failed compliance audit.","implementation_delta":"Update src/app.py#check (L12-L20) to satisfy REQ-002.","evidence":"req-verification: 9/10 OK, 1 FAIL (REQ-002).","assumptions":"None.","next_workflow":"Run /req-fix for REQ-002.","next_commands":[{"command":"/req-fix","text":"Fix REQ-002 violation in src/app.py#check (L12-L20)."}]}
 ```
-- You MUST read `%%DOC_PATH%%/REQUIREMENTS.md` via `## Iteration and Context Economy`, without modifying it.
+- You MUST read `usereq/docs/REQUIREMENTS.md` via `## Iteration and Context Economy`, without modifying it.
 - Treat static analysis as read-only evidence collection; NEVER modify git-tracked files (`git ls-files`). Any disposable artifacts MUST stay in `tmp/`, `temp/`, `.cache/`, `.pytest_cache/`, `node_modules/.cache`, or `/tmp`.
-- **CRITICAL**: Git Read-Only Restriction: only read-only git commands are allowed (`git status`, `git diff`, `git ls-files`, `git grep`, `git rev-parse`, `git branch --show-current`). Never mutate index, refs, history, branches, tags, remotes, or `.git`. If `%%DOC_PATH%%/REQUIREMENTS.md` has an inherited uncommitted delta, leave it unchanged and return `result: "error"` with `"ERROR: Inherited requirements changes require /req-change!"` in `outcome` plus a self-contained `/req-change` handoff.
+- **CRITICAL**: Git Read-Only Restriction: only read-only git commands are allowed (`git status`, `git diff`, `git ls-files`, `git grep`, `git rev-parse`, `git branch --show-current`). Never mutate index, refs, history, branches, tags, remotes, or `.git`. If `usereq/docs/REQUIREMENTS.md` has an inherited uncommitted delta, leave it unchanged and return `result: "error"` with `"ERROR: Inherited requirements changes require /req-change!"` in `outcome` plus a self-contained `/req-change` handoff.
 - **CRITICAL**: Produce all human-readable final response values in the language used in the [User's Request](#users-request), preserving exact literals and commands; this rule applies only to the final response and never to repository artifact content, which MUST remain in English.
 
 ## Behavior
-- Only analyze code, tests (static read-only inspection of %%TEST_PATH%% for `TST-*` verification), and static-analysis results; make no changes and do NOT execute, create, or modify tests.
+- Only analyze code, tests (static read-only inspection of `tests/` for `TST-*` verification), and static-analysis results; make no changes and do NOT execute, create, or modify tests.
 - Report facts with file paths, line numbers, or short excerpts; use the repository's existing toolchain (`uv`, then `.venv`, or project-standard commands) and read-only tools only.
-- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/`, tests live in `tests/`, and all source code resides exclusively inside the single `src/` directory, organized in subfolders of `src/`.
 
 ## WORKFLOW.md Runtime Model (canonical)
 - **Execution Unit** = OS process or OS thread (MUST include the main process).
-- **Internal function** = defined under %%SRC_PATHS%% (only these appear as call-trace nodes); **External boundary** = outside %%SRC_PATHS%% (never call-trace nodes).
-- `%%DOC_PATH%%/WORKFLOW.md` MUST stay in English with schema `Execution Units Index` / `Execution Units` / `Communication Edges`.
+- **Internal function** = defined under `src/` (only these appear as call-trace nodes); **External boundary** = outside `src/` (never call-trace nodes).
+- `usereq/docs/WORKFLOW.md` MUST stay in English with schema `Execution Units Index` / `Execution Units` / `Communication Edges`.
 
 ## Source Code Analysis Toolkit
 Apply `## Iteration and Context Economy` to all document lookups and source searches across every Step.
 
 - **SRS & Traceability First:** Use `req-srs-lookup` for targeted `REQUIREMENTS.md` queries (`ids`, `prefix`, `section`, `query`, `include_next_ids`) and `req-trace` (`mode: "summary" | "full" | "uncovered" | "orphans"`, `ids`, `file`) for live `REQUIREMENTS.md` ↔ `@satisfies` ↔ tests traceability before reading files.
 
-### 1. Runtime Model: `%%DOC_PATH%%/WORKFLOW.md`
+### 1. Runtime Model: `usereq/docs/WORKFLOW.md`
 Use `Execution Units Index`, `Execution Units` (per-unit internal call-trace DAGs and external boundaries), and `Communication Edges` to map processes, threads, call order, and data flow before reading code.
 
-### 2. Symbol Index: `%%DOC_PATH%%/REFERENCES.md`
+### 2. Symbol Index: `usereq/docs/REFERENCES.md`
 Compact per-file symbol tables (`| Symbol | Kind | Vis | Lines | Brief | Satisfies |`) closing with `## Requirement Traceability Index` (`Requirement ID -> Implementing Symbols`, uncovered SRS requirements, and orphan `@satisfies` IDs). Use to locate candidate symbols, line ranges, and requirement links; extract full signatures, detailed doc comments, or symbol bodies only via targeted Pillar 3 calls.
 
 ### 3. Code Extraction: `req-search` / `req-files-search` tools
@@ -118,7 +118,7 @@ Use `grep` for unresolved body text or cross-references, `read` for the exact li
 1. Run lint, traceability, static analysis, and Full-SRS compliance audit
    - Run read-only `req-srs-lint({})` and `req-trace` (`mode: "summary"`, `"uncovered"`, `"orphans"`) first to detect SRS lint errors, uncovered requirements, and orphan `@satisfies` tags before reading source files.
    - Run `req-static-check` without modifying tracked files; record its exact outcome in `evidence`.
-   - Call `req-verification({ "action": "status" })` to initialize/resume the Full-SRS audit scope, then evaluate EVERY requirement in `%%DOC_PATH%%/REQUIREMENTS.md` in bounded batches using `req-trace`, `req-srs-lookup`, source-search priority, and targeted static read-only inspection of %%TEST_PATH%% for `TST-*` requirements (recording each verified batch via `req-verification({ "action": "record", "items": [...] })`). Use compact pointer `file#symbol (Lstart-Lend)` for `OK`; explanation + file/lines + short excerpt for `FAIL` and architectural/negative requirements. Obtain exact line ranges directly from tool output without estimating or running redundant `nl`/`sed`. Never mark `OK` without evidence.
+   - Call `req-verification({ "action": "status" })` to initialize/resume the Full-SRS audit scope, then evaluate EVERY requirement in `usereq/docs/REQUIREMENTS.md` in bounded batches using `req-trace`, `req-srs-lookup`, source-search priority, and targeted static read-only inspection of `tests/` for `TST-*` requirements (recording each verified batch via `req-verification({ "action": "record", "items": [...] })`). Use compact pointer `file#symbol (Lstart-Lend)` for `OK`; explanation + file/lines + short excerpt for `FAIL` and architectural/negative requirements. Obtain exact line ranges directly from tool output without estimating or running redundant `nl`/`sed`. Never mark `OK` without evidence.
    - **Check Outcome Decision Table:**
 
    | Condition | Action | Outcome |
@@ -129,7 +129,7 @@ Use `grep` for unresolved body text or cross-references, `read` for the exact li
    | Any requirement is `FAIL` or project-codebase static-check findings exist | Generate patch-oriented `implementation_delta` (Tiered Doxygen in `%%TEMPLATE_PATH%%/Document_Source_Code_in_Doxygen_Style.md` + targeted %%GUIDELINES_FILES%%); route `/req-fix` for defects contradicting implemented requirements and `/req-cover` for missing coverage gaps | `result: "error"`, triggered `/req-fix` and/or `/req-cover` in `next_commands` |
    | `req-verification` shows `pending_count == 0`, `fail_count == 0`, `req-srs-lint` passes, and `req-static-check` is `PASS` or `N/A` | Report full compliance (`"All requirements are already covered. No changes needed."`) | `result: "ok"`, `next_commands: []` |
 
-   - Strictly read-only: NEVER run, create, or modify tests (targeted static read-only inspection of %%TEST_PATH%% is allowed for `TST-*` verification). Align any described test recommendations with `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator/Refactorer modes).
+   - Strictly read-only: NEVER run, create, or modify tests (targeted static read-only inspection of `tests/` is allowed for `TST-*` verification). Align any described test recommendations with `%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md` (Generator/Refactorer modes).
 2. Present results and **Implementation Delta**
    - Emit one valid `result@1` JSON object conforming to `## Absolute Rules, Non-Negotiable`, validated via `req-result-json-validator` (max 3 local attempts).
    - Ensure `next_workflow` and `next_commands` agree: include only outcome-mandated slash commands (a follow-up action identified by this workflow's outcome as the correct next step is outcome-mandated and MUST NOT be omitted as optional), or `[]` when none are mandated.

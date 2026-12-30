@@ -204,7 +204,7 @@ class PromptClarityContractsTest(unittest.TestCase):
         for name in ("create.md", "write.md"):
             with self.subTest(missing_srs_skip=name):
                 self.assertIn(
-                    "If `%%DOC_PATH%%/REQUIREMENTS.md` does NOT exist yet, explicitly skip initial `req-srs-lookup`",
+                    "If `usereq/docs/REQUIREMENTS.md` does NOT exist yet, explicitly skip initial `req-srs-lookup`",
                     self.prompts[name],
                 )
 

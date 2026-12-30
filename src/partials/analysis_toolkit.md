@@ -1,10 +1,10 @@
 ## Source Code Analysis Toolkit
 Apply `## Iteration and Context Economy` to all document lookups and source searches across every Step.
 {{TOOLKIT_SRS_TRACE}}
-### 1. Runtime Model: `%%DOC_PATH%%/WORKFLOW.md`
+### 1. Runtime Model: `usereq/docs/WORKFLOW.md`
 Use `Execution Units Index`, `Execution Units` (per-unit internal call-trace DAGs and external boundaries), and `Communication Edges` to map processes, threads, call order, and data flow before reading code.
 
-### 2. Symbol Index: `%%DOC_PATH%%/REFERENCES.md`
+### 2. Symbol Index: `usereq/docs/REFERENCES.md`
 Compact per-file symbol tables (`| Symbol | Kind | Vis | Lines | Brief | Satisfies |`) closing with `## Requirement Traceability Index` (`Requirement ID -> Implementing Symbols`, uncovered SRS requirements, and orphan `@satisfies` IDs). Use to locate candidate symbols, line ranges, and requirement links; extract full signatures, detailed doc comments, or symbol bodies only via targeted Pillar 3 calls.
 
 ### 3. Code Extraction: `req-search` / `req-files-search` tools

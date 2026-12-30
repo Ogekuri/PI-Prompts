@@ -14,21 +14,21 @@ usage: >
 ## Workflow Contract
 | Contract Item | Specification |
 | --- | --- |
-| Objective | Generate `%%DOC_PATH%%/WORKFLOW.md` from source evidence (or exact `NO_SOURCE_CODE_DETECTED` plain-Markdown placeholder) and emit `commit_message`. |
-| Input | None (no user-request input; analyzes %%SRC_PATHS%%). |
-| Writable Scope | `%%DOC_PATH%%/WORKFLOW.md` ONLY (never `REQUIREMENTS.md`, `REFERENCES.md`, source code, or tests). |
+| Objective | Generate `usereq/docs/WORKFLOW.md` from source evidence (or exact `NO_SOURCE_CODE_DETECTED` plain-Markdown placeholder) and emit `commit_message`. |
+| Input | None (no user-request input; analyzes `src/`). |
+| Writable Scope | `usereq/docs/WORKFLOW.md` ONLY (never `REQUIREMENTS.md`, `REFERENCES.md`, source code, or tests). |
 | Completed by Pi | Worktree isolation, JSON validation, targeted staging, diff check, and commit (`host-commit@1`). |
 | Stop Conditions | Missing tool, inherited `REQUIREMENTS.md` delta, unattributed files, or completed delivery. |
 
 ## Purpose
-Maintain an LLM-oriented runtime model (`%%DOC_PATH%%/WORKFLOW.md`) from repository evidence so downstream LLM Agents can reason about execution units, communication edges, and internal call-traces.
+Maintain an LLM-oriented runtime model (`usereq/docs/WORKFLOW.md`) from repository evidence so downstream LLM Agents can reason about execution units, communication edges, and internal call-traces.
 
 ## Scope
-In scope: static analysis of source under %%SRC_PATHS%% to generate/overwrite only `%%DOC_PATH%%/WORKFLOW.md` in English following the mandated schema (or no-source placeholder), then deliver under `host-commit@1`. Out of scope: changes to requirements, references, source code, or tests.
+In scope: static analysis of source under `src/` to generate/overwrite only `usereq/docs/WORKFLOW.md` in English following the mandated schema (or no-source placeholder), then deliver under `host-commit@1`. Out of scope: changes to requirements, references, source code, or tests.
 
 ## Professional Personas
 - **Act as a Senior System Engineer** tracing call stacks and data/control flow across files and modules.
-- **Act as a Business Analyst** cross-referencing code findings with `%%DOC_PATH%%/REQUIREMENTS.md`.
+- **Act as a Business Analyst** cross-referencing code findings with `usereq/docs/REQUIREMENTS.md`.
 - **Act as a Technical Writer** producing structured, parser-stable workflow descriptions.
 - **Act as a QA Auditor** requiring declaration file paths only (excluding line numbers and ranges) for every finding.
 - **Act as an Expert GitOps Engineer** verifying change provenance and preparing `commit_message` cleanly under `host-commit@1`.
@@ -36,20 +36,20 @@ In scope: static analysis of source under %%SRC_PATHS%% to generate/overwrite on
 {{INCLUDE: iteration_economy lookup_rules="code_only"}}
 
 {{INCLUDE: json_output_contract audit_ledger_block="none" response_lang="english" result_desc="standard" delta_fields="none" commit_field="mutating" json_examples="base_mutating"}}
-- Edit ONLY `%%DOC_PATH%%/WORKFLOW.md`; NEVER modify any other project file. Treat static analysis as read-only evidence collection.
-- **CRITICAL**: Write `%%DOC_PATH%%/WORKFLOW.md` in high-density, atomic Markdown for LLM Agents/parsers (no filler).
+- Edit ONLY `usereq/docs/WORKFLOW.md`; NEVER modify any other project file. Treat static analysis as read-only evidence collection.
+- **CRITICAL**: Write `usereq/docs/WORKFLOW.md` in high-density, atomic Markdown for LLM Agents/parsers (no filler).
 - **CRITICAL**: Produce all human-readable final response values in English, preserving exact literals and commands; repository artifact content MUST also remain in English.
 
 ## Behavior
-- Write `%%DOC_PATH%%/WORKFLOW.md` in English; perform no unrelated edits. Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
-- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
+- Write `usereq/docs/WORKFLOW.md` in English; perform no unrelated edits. Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/`, tests live in `tests/`, and all source code resides exclusively inside the single `src/` directory, organized in subfolders of `src/`.
 
 ## Canonical Terminology (MUST use these exact terms)
 - **Process**: OS process execution unit (MUST include `PROC:main`).
 - **Thread**: OS thread execution unit within a process.
 - **Execution Unit**: Process or Thread.
-- **Internal function**: function/method defined under %%SRC_PATHS%% (only these appear as call-trace nodes).
-- **External boundary**: call/interaction implemented outside %%SRC_PATHS%% (never a call-trace node).
+- **Internal function**: function/method defined under `src/` (only these appear as call-trace nodes).
+- **External boundary**: call/interaction implemented outside `src/` (never a call-trace node).
 - **Communication Edge**: explicit runtime interaction between two execution units (direction, mechanism, endpoint/channel, payload shape).
 
 ## WORKFLOW.md Output Contract (MUST preserve this schema)
@@ -62,17 +62,17 @@ In scope: static analysis of source under %%SRC_PATHS%% to generate/overwrite on
 {{INCLUDE: execution_directives step_count="4" required_tools="`req-search`, `req-files-search`, and `req-result-json-validator`" resume_clause="none" resume_start="none"}}
 
 ## Steps
-1. Static analysis: build the runtime model from %%SRC_PATHS%%
-   - Analyze ONLY files under %%SRC_PATHS%%.
+1. Static analysis: build the runtime model from `src/`
+   - Analyze ONLY files under `src/`.
    - **Step 1 & 2 Source-Presence Decision Table:**
 
    | Condition | Action | Outcome |
    | --- | --- | --- |
    | Prescribed searches yield no analyzable source code (`NO_SOURCE_CODE_DETECTED`) | Skip model construction; write exact plain-Markdown `NO_SOURCE_CODE_DETECTED (EMPTY_WORKFLOW)` stub below | Proceed to Step 3 delivery |
-   | Analyzable source files exist under %%SRC_PATHS%% | Identify ALL OS processes (`PROC:main`, `PROC:<name>`), threads (or `"no explicit threads detected"`), define-once call-trace DAGs, and Communication Edges; write canonical schema | Proceed to Step 3 delivery |
+   | Analyzable source files exist under `src/` | Identify ALL OS processes (`PROC:main`, `PROC:<name>`), threads (or `"no explicit threads detected"`), define-once call-trace DAGs, and Communication Edges; write canonical schema | Proceed to Step 3 delivery |
 
-2. Generate and overwrite `%%DOC_PATH%%/WORKFLOW.md` (declaration file paths only; no line numbers, ranges, or file-reference pointers)
-   - Mandatory no-source fallback: when Step 1 records `NO_SOURCE_CODE_DETECTED`, skip canonical schema generation and overwrite `%%DOC_PATH%%/WORKFLOW.md` with EXACTLY the plain-Markdown content between the fences below (byte-exact, no extra text or fences):
+2. Generate and overwrite `usereq/docs/WORKFLOW.md` (declaration file paths only; no line numbers, ranges, or file-reference pointers)
+   - Mandatory no-source fallback: when Step 1 records `NO_SOURCE_CODE_DETECTED`, skip canonical schema generation and overwrite `usereq/docs/WORKFLOW.md` with EXACTLY the plain-Markdown content between the fences below (byte-exact, no extra text or fences):
 
    ```markdown
    # WORKFLOW.md
@@ -83,7 +83,7 @@ In scope: static analysis of source under %%SRC_PATHS%% to generate/overwrite on
    Regenerate `WORKFLOW.md` after source code is added.
    ```
 
-   - Otherwise preserve existing stable IDs where applicable and write `%%DOC_PATH%%/WORKFLOW.md` in English conforming to the Output Contract:
+   - Otherwise preserve existing stable IDs where applicable and write `usereq/docs/WORKFLOW.md` in English conforming to the Output Contract:
      - `## Execution Units Index` (ID, type, parent process for threads, role, entrypoint(s), defining file(s))
      - `## Execution Units` (Entrypoint(s), Lifecycle/trigger, Internal Call-Trace Tree with define-once DAG expansion, External Boundaries)
      - `## Communication Edges` (direction, mechanism, endpoint/channel, payload shape, declaration file paths only)

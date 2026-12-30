@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import tempfile
 import unittest
@@ -523,6 +524,22 @@ class Phase2PromptContractsTest(unittest.TestCase):
             matching_rules[0].get("regex"),
             r'\s*version:\s*"(\d+\.\d+\.\d+)"\n',
         )
+
+    def test_galias_conf_runs_release_build_script(self) -> None:
+        """
+        @brief Verifies `.galias.conf` configures `scripts/build.sh` to refresh prompts and contract manifest on release.
+        @details Prevents `pi-prompts-contract.json` version and SHA-256 drift when galias increments SemVer.
+        @return {None} No return value.
+        @satisfies DES-023, DES-025, REQ-133, REQ-134
+        """
+        config = json.loads(_GALIAS_CONF_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(config.get("build_script"), "scripts/build.sh")
+        release_script = _REPO_ROOT / "scripts" / "build.sh"
+        self.assertTrue(release_script.is_file())
+        self.assertTrue(os.access(release_script, os.X_OK))
+        content = release_script.read_text(encoding="utf-8")
+        self.assertIn("--build --contract", content)
+        self.assertIn("--check --check-contract", content)
 
     def test_version_and_formatting_invariants(self) -> None:
         """

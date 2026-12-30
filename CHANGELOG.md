@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.18.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.17.0..v0.18.0) - 2026-12-30
+### 🚜  Changes
+- BREAKING CHANGE: remove %%DOC_PATH%%, %%SRC_PATHS%%, and %%TEST_PATH%% [useReq] *(placeholders)*
+- align catalog to hardcoded single src/ layout [useReq] *(prompts)*
+
 ## [0.17.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.17.0) - 2026-12-22
 ### ⛰️  Features
 - add v1 pi-prompts-contract.json generator, verifier, and SRS requirements [useReq] *(contract)*
@@ -378,6 +383,7 @@
 - \[0.14.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.14.0
 - \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
 - \[0.17.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.17.0
+- \[0.18.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.18.0
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -395,3 +401,4 @@
 [0.14.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.13.0..v0.14.0
 [0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0
 [0.17.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.17.0
+[0.18.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.17.0..v0.18.0

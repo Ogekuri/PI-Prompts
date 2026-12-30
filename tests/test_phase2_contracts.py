@@ -7,7 +7,7 @@ lint/lookup/trace/test integration, compact REFERENCES.md wording, WP-14
 workflow fallback, WP-16 conditional handoffs, and token/character budget bounds
 across all 15 bundled prompts.
 Complexity: O(N) over N bundled prompts and partials.
-@satisfies DES-004, DES-022, DES-023, DES-024, REQ-017, REQ-032, REQ-034, REQ-035, REQ-041, REQ-045, REQ-050, REQ-057, REQ-083, REQ-091, REQ-100, REQ-124, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, RNB-CTX-001, RNB-STP-005, WFL-STP-010
+@satisfies DES-004, DES-022, DES-023, DES-024, REQ-017, REQ-032, REQ-034, REQ-035, REQ-041, REQ-045, REQ-050, REQ-057, REQ-083, REQ-091, REQ-100, REQ-124, REQ-125, REQ-126, REQ-127, REQ-128, REQ-129, REQ-130, REQ-131, REQ-132, REQ-138, REQ-139, REQ-140, RNB-CTX-001, RNB-STP-005, WFL-STP-010
 """
 
 from __future__ import annotations
@@ -616,8 +616,53 @@ class Phase2PromptContractsTest(unittest.TestCase):
         workflow = _read_all_prompts()["workflow.md"]
         self.assertNotIn("<system_directive>", workflow)
         self.assertNotIn("</system_directive>", workflow)
+        self.assertNotIn("configured source directories", workflow)
         self.assertIn("> Status: NO_SOURCE_CODE_DETECTED (EMPTY_WORKFLOW)", workflow)
+        self.assertIn(
+            "This repository currently contains no analyzable source files under `src/`.",
+            workflow,
+        )
         self.assertIn("Regenerate `WORKFLOW.md` after source code is added.", workflow)
+
+    def test_hardcoded_single_src_layout_contract(self) -> None:
+        """
+        @brief Verifies hardcoded single-`src/` layout rules and `%%SRC_PATHS%%` preservation.
+        @return {None} No return value.
+        @satisfies DES-024, REQ-017, REQ-138, REQ-139, REQ-140
+        """
+        prompts = _read_all_prompts()
+        code_modifying = (
+            "change.md",
+            "cover.md",
+            "fix.md",
+            "implement.md",
+            "new.md",
+            "refactor.md",
+        )
+        for name, text in prompts.items():
+            with self.subTest(prompt=name):
+                self.assertIn("Fixed project layout (non-configurable, zero multi-folder source support)", text)
+                self.assertIn("`usereq/docs/` (`%%DOC_PATH%%`)", text)
+                self.assertIn("`tests/` (%%TEST_PATH%%)", text)
+                self.assertIn("single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility)", text)
+                self.assertIn("subfolders of `src/`", text)
+                self.assertNotIn("`%%SRC_PATHS%%`", text)
+                self.assertLessEqual(len(text), 40_000)
+                if name in code_modifying:
+                    self.assertIn("ALL source code MUST reside ONLY inside the single `src/` directory", text)
+                    self.assertIn("Error: no source files found in configured directories.", text)
+                    self.assertIn("scanning covers only the single `src/` directory", text)
+        self.assertIn(
+            "strictly under %%SRC_PATHS%% (`src/`) and %%TEST_PATH%% (`tests/`) as needed",
+            prompts["implement.md"],
+        )
+        self.assertIn(
+            "do NOT inspect or modify source code or tests in this source-free workflow",
+            prompts["write.md"],
+        )
+        readme = (_REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("retained solely for `PI-useReq` contract compatibility", readme)
+        self.assertIn("hardcoded single source directory `src/`", readme)
 
     def test_wp16_conditional_readme_and_flowchart_handoffs(self) -> None:
         """

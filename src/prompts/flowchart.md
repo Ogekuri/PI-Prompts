@@ -73,6 +73,7 @@ In scope: static analysis of source under %%SRC_PATHS%% to generate/overwrite on
 
 ## Behavior
 - Write `%%DOC_PATH%%/FLOWCHART.md` in English; perform no unrelated edits. Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
 
 ## Canonical Terminology (MUST use these exact terms)
 - **Process**: OS process execution unit (MUST include `PROC:main`).

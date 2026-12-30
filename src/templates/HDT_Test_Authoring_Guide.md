@@ -132,7 +132,7 @@ Before writing or refactoring tests, you MUST produce:
 
 ## 6) Repo Layout and Naming Conventions
 ### 6.1 Recommended Layout
-- **Existing repositories:** Preserve the existing directory layout and naming conventions under `%%TEST_PATH%%`; place new or updated tests alongside the existing suite layout rather than reorganizing existing test trees.
+- **Existing repositories:** Preserve the existing directory layout and naming conventions under hardcoded `tests/` (`%%TEST_PATH%%`); place new or updated tests alongside the existing suite layout rather than reorganizing existing test trees.
 - **Greenfield test suites:** When no test suite exists yet, organize tests by dependency level:
 ```
 tests/

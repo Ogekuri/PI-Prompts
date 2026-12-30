@@ -42,6 +42,7 @@ In scope: renumbering requirement IDs in document order per prefix and updating 
 
 ## Behavior
 - Write `%%DOC_PATH%%/REQUIREMENTS.md` in English; change ONLY IDs and internal ID references with no unrelated edits. Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`; modify ONLY `%%DOC_PATH%%/REQUIREMENTS.md` (read-only `@satisfies` scan in Step 4 only).
 
 {{INCLUDE: execution_directives step_count="4" required_tools="`req-srs-lookup`, `req-srs-lint`, and `req-result-json-validator`" resume_clause="none" resume_start="none"}}
 

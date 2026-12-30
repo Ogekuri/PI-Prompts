@@ -46,6 +46,7 @@ In scope: reproduce/triage the defect with concrete evidence, prefer a test-firs
 - Prefer test-first defect flow when relevant unit-test suites exist (reproducer → minimal fix → verify); use direct fix fallback only when no relevant suite exists or one-test isolation is infeasible.
 - Write all new/edited repository content in English; report non-English text outside the minimal change surface in `evidence` without translating it.
 - By default, do not add backward-compatibility logic or legacy support for features, commands, communication interfaces, GUI, TUI, or configurations; implement such support only when the [User's Request](#users-request) explicitly indicates the specific support to implement.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and ALL source code MUST reside ONLY inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized optimally — or as requested in [User's Request](#users-request) — in subfolders of `src/` (no other top-level source directories).
 - Use existing repository toolchains (`uv`, then `.venv` for Python; project-standard commands otherwise); prefer read-only commands for analysis.
 
 ## WORKFLOW.md Runtime Model (canonical)

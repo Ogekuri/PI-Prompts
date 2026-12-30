@@ -305,6 +305,9 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **REQ-135**: MUST list in `files` exclusively sorted regular files under `prompts/`, `instructions/`, and `templates/` with POSIX relative paths, role, and lowercase 64-hex SHA-256 hashes, excluding `partials/`, `scripts/`, and the manifest itself.
 - **REQ-136**: MUST list in `workflows` all 15 PI-Prompts workflows (14 `prompt` and `renumber` as `legacy`) with `file`, `input`, `requiredDocs`, `tools`, `placeholders`, `writes`, `resultFields`, and `allowedNext`, omitting native commands and parameter schemas.
 - **REQ-137**: MUST reject in offline contract verification any schema mismatch, invalid SemVer syntax, SHA-256 drift, missing or unexpected file, duplicate entry, path traversal (`..`), symlink, missing profile, or unverified tool without static version checks.
+- **REQ-138**: MUST define the hardcoded non-configurable layout as `usereq/docs/` (`%%DOC_PATH%%`), single `src/` (`%%SRC_PATHS%%`), and `tests/` (`%%TEST_PATH%%`), retaining plural `%%SRC_PATHS%%` solely for `PI-useReq` contract compatibility.
+- **REQ-139**: MUST instruct code-modifying workflows that all source code resides exclusively inside `src/` without configurability or multi-folder sources, organized optimally or as requested in subfolders of `src/`.
+- **REQ-140**: MUST clarify across analysis, derivation, doc-only prompts, partials, templates, and `README.md` that `usereq/docs/`, single `src/` (with subfolders), and `tests/` are fixed without configurable source directories.
 
 ### 3.3 Analyze Prompt
 - **ANZ-CTX-001**: MUST define the `## Purpose` section to instruct evidence-backed reasoning grounded in the normative SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), runtime model (`%%DOC_PATH%%/WORKFLOW.md`), references (`%%DOC_PATH%%/REFERENCES.md`), and implementation, enabling downstream LLM Agents to select the correct follow-up workflow.
@@ -495,7 +498,7 @@ Proposed repository structure (max depth 3, depth 4 for `src/` directories):
 - **WFL-STP-007**: MUST define the present-results step to present human-readable results in the required JSON object.
 - **WFL-STP-008**: MUST define the static-analysis step to detect the no-source outcome when the prescribed %%SRC_PATHS%% searches yield no analyzable source code.
 - **WFL-STP-009**: MUST make the generate step, on the no-source outcome, overwrite `%%DOC_PATH%%/WORKFLOW.md` with the byte-exact empty-workflow literal from workflow.md instead of the canonical schema.
-- **WFL-STP-010**: MUST define the empty-workflow literal byte-exactly in `workflow.md` as plain structured Markdown (`# WORKFLOW.md`, `> Status: NO_SOURCE_CODE_DETECTED (EMPTY_WORKFLOW)`, and regeneration notice) without `<system_directive>` tags.
+- **WFL-STP-010**: MUST define the empty-workflow literal byte-exactly in `workflow.md` as plain Markdown (`# WORKFLOW.md`, `> Status: NO_SOURCE_CODE_DETECTED (EMPTY_WORKFLOW)`, stating no analyzable source files under `src/`, and regeneration notice) without `<system_directive>` tags.
 
 ### 3.16 Write Prompt
 - **WRT-CTX-001**: MUST define `## Purpose` to capture user intent as an SRS (`%%DOC_PATH%%/REQUIREMENTS.md`), enabling downstream LLM Agents to implement the system without inventing unstated requirements.

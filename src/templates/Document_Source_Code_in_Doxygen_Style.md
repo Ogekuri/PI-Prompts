@@ -311,7 +311,7 @@ endmodule
 
 ## 7) Scope Exemption: Agentic Instruction & Harness/CLI System Markdown Documents
 
-**CRITICAL:** Doxygen-style documentation tags (`@brief`, `@details`, `@param`, `@return`, and any other **Tag Taxonomy** tag) are **NOT required** — and MUST NOT be mandated or inserted — inside LLM-facing instruction Markdown and harness/CLI system Markdown documents, even when tracked inside repository source directories (for example `src/prompts/` or `src/templates/`):
+**CRITICAL:** Doxygen-style documentation tags (`@brief`, `@details`, `@param`, `@return`, and any other **Tag Taxonomy** tag) are **NOT required** — and MUST NOT be mandated or inserted — inside LLM-facing instruction Markdown and harness/CLI system Markdown documents, even when tracked under `src/` (for example `src/prompts/` or `src/templates/`):
 -   **SKILL Markdown documents** (e.g., `SKILL.md`).
 -   **PROMPT and prompt-template Markdown documents** (bundled agent prompts, templates, and system prompt files).
 -   **Harness/CLI system documents**: `BOOTSTRAP.md`, `IDENTITY.md`, `SOUL.md`, `USER.md`, `AGENTS.md`, and any other system Markdown document belonging to the harness/CLI agentic flow.

@@ -46,6 +46,7 @@ In scope: analyze user-visible behavior under %%SRC_PATHS%% and runtime entrypoi
 - Enumerate every section of root `README.md`, validate each sentence in analysis sections against repository evidence, and update only missing, outdated, or unsupported user-facing content plus explicit edits from [User's Request](#users-request).
 - Preserve non-analysis documentary sections (headers, versioning, motivations, related projects, conceptual graphics) and existing formatting/structure UNLESS [User's Request](#users-request) explicitly directs editing them.
 - Use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) and prefer read-only commands for analysis.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
 
 ## Canonical Terminology (MUST use these exact terms)
 - **User-visible behavior**: behavior directly observable by an end user via CLI, GUI, APIs, outputs, or config.

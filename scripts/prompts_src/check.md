@@ -43,6 +43,7 @@ In scope: read-only audit of `%%DOC_PATH%%/REQUIREMENTS.md` (and related docs), 
 ## Behavior
 - Only analyze code, tests (static read-only inspection of %%TEST_PATH%% for `TST-*` verification), and static-analysis results; make no changes and do NOT execute, create, or modify tests.
 - Report facts with file paths, line numbers, or short excerpts; use the repository's existing toolchain (`uv`, then `.venv`, or project-standard commands) and read-only tools only.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
 
 ## WORKFLOW.md Runtime Model (canonical)
 - **Execution Unit** = OS process or OS thread (MUST include the main process).

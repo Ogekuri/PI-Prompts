@@ -47,6 +47,7 @@ In scope: patch-style edits to `%%DOC_PATH%%/REQUIREMENTS.md` gated by `req-srs-
 - Use `%%DOC_PATH%%/REQUIREMENTS.md`, `%%DOC_PATH%%/WORKFLOW.md`, and `%%DOC_PATH%%/REFERENCES.md` as primary technical inputs.
 - Write all new/edited repository content in English; report non-English text outside the minimal change surface in `evidence` without translating it.
 - By default, do not add backward-compatibility logic or legacy support for features, commands, communication interfaces, GUI, TUI, or configurations; implement such support only when the [User's Request](#users-request) explicitly indicates the specific support to implement.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and ALL source code MUST reside ONLY inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized optimally — or as requested in [User's Request](#users-request) — in subfolders of `src/` (no other top-level source directories).
 - Do not implement migrations/auto-upgrades unless explicitly requested in [User's Request](#users-request) and encoded in the updated SRS.
 - Use existing repository toolchains (`uv`, then `.venv` for Python; project-standard commands otherwise); do not create new environments unless requested. Prefer read-only commands for analysis.
 

@@ -45,6 +45,7 @@ In scope: read-only analysis of the above documents plus source under %%SRC_PATH
 ## Behavior
 - Only analyze and report facts with file paths, line numbers, or short excerpts; make no edits, do NOT create or modify tests, and NEVER auto-execute follow-up workflows.
 - Use the repository's existing toolchain (for Python prefer `uv`, then `.venv`; otherwise project-standard commands) and read-only filesystem tools only (no `-i` or in-place edits).
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and all source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`.
 
 ## WORKFLOW.md Runtime Model (canonical)
 - **Execution Unit** = OS process or OS thread (MUST include the main process).

@@ -72,6 +72,7 @@ In scope: author/update only `%%DOC_PATH%%/REQUIREMENTS.md` from [User Request](
 
 ## Behavior
 - Do not perform unrelated edits; observe `## Absolute Rules, Non-Negotiable` for file-operation constraints and use existing repository toolchains (`uv`, then `.venv`, or project-standard commands) only when needed.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and source code resides exclusively inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized in subfolders of `src/`; do NOT inspect or modify source code or tests in this source-free workflow.
 
 ## Execution Protocol (Global vs Local)
 - **Global Roadmap**: Maintain an internal checklist of `3` Steps; do NOT use external task-list tools for this roadmap.

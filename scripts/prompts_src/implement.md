@@ -48,6 +48,7 @@ In scope: read `%%DOC_PATH%%/REQUIREMENTS.md`, implement source under %%SRC_PATH
 - Use `%%DOC_PATH%%/REQUIREMENTS.md`, `%%DOC_PATH%%/WORKFLOW.md`, and `%%DOC_PATH%%/REFERENCES.md` as primary technical inputs.
 - Write all new/edited repository content in English; report non-English text outside the minimal change surface in `evidence` without translating it.
 - By default, do not add backward-compatibility logic or legacy support for features, commands, communication interfaces, GUI, TUI, or configurations; implement such support only when the [User's Request](#users-request) explicitly indicates the specific support to implement.
+- **CRITICAL**: Fixed project layout (non-configurable, zero multi-folder source support): canonical docs live in `usereq/docs/` (`%%DOC_PATH%%`), tests live in `tests/` (%%TEST_PATH%%), and ALL source code MUST reside ONLY inside the single `src/` directory (%%SRC_PATHS%%, plural token retained solely for `PI-useReq` contract compatibility), organized optimally — or as requested in [User's Request](#users-request) — in subfolders of `src/` (no other top-level source directories).
 - Use existing repository toolchains (`uv`, then `.venv` for Python; project-standard commands otherwise); prefer read-only commands for analysis.
 
 {{INCLUDE: analysis_toolkit toolkit_srs_trace="with_srs_trace"}}
@@ -65,7 +66,7 @@ In scope: read `%%DOC_PATH%%/REQUIREMENTS.md`, implement source under %%SRC_PATH
    | Request aligns with existing SRS | Author tests (`%%TEMPLATE_PATH%%/HDT_Test_Authoring_Guide.md`) and implement Design/Implementation Delta sequentially | Proceed to Step 2 |
 
 {{INCLUDE: conflict_table conflict_trigger="If [User's Request](#users-request) conflicts with `%%DOC_PATH%%/REQUIREMENTS.md` or requires changing SRS behavior, do NOT implement conflicting code" conflict_error="ERROR: Implement request failed due to incompatible requirements!"}}
-   - Implement the Implementation Delta in source and tests sequentially (creating files/directories as needed).
+   - Implement the Implementation Delta in source and tests sequentially (creating files and subfolders strictly under %%SRC_PATHS%% (`src/`) and %%TEST_PATH%% (`tests/`) as needed).
 2. Verify Full-SRS compliance, static checks, and unit tests (**Verification Delta**)
    - Inspect the complete working-tree delta (`git status --porcelain`, staged and unstaged diffs, renames, deletions, and untracked files) to enumerate every touched file and attribute any inherited changes; block delivery on out-of-scope extraneous files or an inherited `%%DOC_PATH%%/REQUIREMENTS.md` delta.
    - Perform a **Full-SRS Exhaustive Audit**: call `req-verification({ "action": "status" })`, run `req-trace({ mode: "full" })` / `req-trace({ mode: "uncovered" })`, and evaluate EVERY requirement in `%%DOC_PATH%%/REQUIREMENTS.md` in bounded batches recording verified verdicts via `req-verification({ "action": "record", "items": [...] })` (compact pointer `file#symbol (Lstart-Lend)` for `OK`; explanation + path/lines + short excerpt for `FAIL` and architectural/negative requirements; exact line ranges from tools, never estimated). Never mark `OK` without evidence.

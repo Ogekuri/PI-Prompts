@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.18.1](https://github.com/Ogekuri/PI-Prompts/compare/v0.18.0..v0.18.1) - 2026-12-30
+### 🐛  Bug Fixes
+- add scripts/build.sh to galias build_script to refresh contract [useReq] *(release)*
+
 ## [0.18.0](https://github.com/Ogekuri/PI-Prompts/compare/v0.17.0..v0.18.0) - 2026-12-30
 ### 🚜  Changes
 - BREAKING CHANGE: remove %%DOC_PATH%%, %%SRC_PATHS%%, and %%TEST_PATH%% [useReq] *(placeholders)*
@@ -384,6 +388,7 @@
 - \[0.16.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.16.0
 - \[0.17.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.17.0
 - \[0.18.0\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.18.0
+- \[0.18.1\]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.18.1
 
 [0.1.0]: https://github.com/Ogekuri/PI-Prompts/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.1.0..v0.2.0
@@ -402,3 +407,4 @@
 [0.16.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.14.0..v0.16.0
 [0.17.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.16.0..v0.17.0
 [0.18.0]: https://github.com/Ogekuri/PI-Prompts/compare/v0.17.0..v0.18.0
+[0.18.1]: https://github.com/Ogekuri/PI-Prompts/compare/v0.18.0..v0.18.1

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "promptVersion": "0.18.0",
+  "promptVersion": "0.18.1",
   "minPiUseReq": "0.113.0",
   "capabilities": [
     "core@1",
@@ -22,77 +22,77 @@
     {
       "path": "prompts/analyze.md",
       "role": "prompt",
-      "sha256": "2b58e7a50c6798ae034270d844c0debb5389dea5ccc2e34337f2fcee52943f21"
+      "sha256": "7ddd3cb4f17edd6b0250565e7aa4548129fb70d09c209426ac377c09ec4d558a"
     },
     {
       "path": "prompts/change.md",
       "role": "prompt",
-      "sha256": "0e3f9ab564af3e16e031f0c144d219b71bef0205251618df4960d2afe8bc93fa"
+      "sha256": "10a2255641828a0a64420a9a00c8f8c43af7929905ae6e9394a1e2df654542da"
     },
     {
       "path": "prompts/check.md",
       "role": "prompt",
-      "sha256": "f9d11b5edd316ea2ee0236dc7601ff8235ebc9e32a1a37115a646fb943eb00fb"
+      "sha256": "be5576c7264bab6d7b97748a46889974cf58c0bc4843b432a90f76545e9d8706"
     },
     {
       "path": "prompts/cover.md",
       "role": "prompt",
-      "sha256": "8b5b0f6b1da73d9e54871dc9b317f928869f950d92c0afcbe63ed3dd28f29381"
+      "sha256": "4f736a63f79b2917141e531d92ac2e38b60de13ba4c30a8d2a8679223c6d1e26"
     },
     {
       "path": "prompts/create.md",
       "role": "prompt",
-      "sha256": "0ac9f7fd7b04cb37607c1b965351d1ca9e9c25ddc468c51ba73cf26b5831d79e"
+      "sha256": "cdc86d052c8ffb51ee3a8911f73130cfd2c50842e0ac6a50c3121f34c67b3c83"
     },
     {
       "path": "prompts/fix.md",
       "role": "prompt",
-      "sha256": "a6b1431b9e9004efaff35069ef00e42967ec932a75fe18ec618082390303bf38"
+      "sha256": "c227e15b6a57789434c0400f96c4a98cfee94c65dd1b03802f95f663fefa841e"
     },
     {
       "path": "prompts/flowchart.md",
       "role": "prompt",
-      "sha256": "78d225a25e7365a4832418502a5394790090e1e210c2803c66c5003bf32958dc"
+      "sha256": "9dae99b86dd2af20fcad2e2923d572210d2889fb31e1a1d361c373d1de695cc5"
     },
     {
       "path": "prompts/implement.md",
       "role": "prompt",
-      "sha256": "02f7c33f491af6bf620170da81201e1c47922c15056aa64d94c66bd938e3a8eb"
+      "sha256": "b436cd093ba6527d277a871cface03b247627f4e61edefd3aabac6c955ec0244"
     },
     {
       "path": "prompts/new.md",
       "role": "prompt",
-      "sha256": "d7ef034930ca6cc273745129cb5f8d41d172d9713507dd62c37d2a89ea2d0839"
+      "sha256": "694046f4c56ccb6c9311013590162d77b69b48a107e679421a7c289635811584"
     },
     {
       "path": "prompts/readme.md",
       "role": "prompt",
-      "sha256": "f12e5783de56ae8ca992df5122b3cd75e6f9ec92f293bf4d8b09b6d1b9bbc974"
+      "sha256": "fdf9c493a26336755115203e7e07d226bf7bea7561dd62b80b88542a4818defe"
     },
     {
       "path": "prompts/recreate.md",
       "role": "prompt",
-      "sha256": "859a5fc90993b49ff3081b1229f96985e6f3bea5f4175480bd8e7b8d5126c006"
+      "sha256": "bf92c2f3e7af17d9d9b9122389ec23affda6320f75fa507a8009b51c1eac5d80"
     },
     {
       "path": "prompts/refactor.md",
       "role": "prompt",
-      "sha256": "c4803fd67ef61b390246d59972f6501c1aaabff5e81bcd2700798ba0c7ff9091"
+      "sha256": "2e6fa234b4cda3dab96d037223aa7e8a0b8fecdf353b29bb9cd832f9f334456e"
     },
     {
       "path": "prompts/renumber.md",
       "role": "prompt",
-      "sha256": "30053f35ff128b1ebffac767f70be3509884474f52871a85efafebb459560fcf"
+      "sha256": "e9e6b9952c4104fbaaa60e085d024cc2441c3a724f020c3316058133282eec3f"
     },
     {
       "path": "prompts/workflow.md",
       "role": "prompt",
-      "sha256": "dfe165b5b8aee22f6f50fa84bcc1463be36c50a2e88c16d7ab9756a2e9468362"
+      "sha256": "76e69c70a90a8615d1d447d903621d71a4414fa328cb72177dfb23d355b41e92"
     },
     {
       "path": "prompts/write.md",
       "role": "prompt",
-      "sha256": "e5eb1be50251af70d7ea82021c998fe86d8a04e1d675857ed3144617c3e28e05"
+      "sha256": "d9a83810006ecaa86aa609a6b92b56efef544ee6ce0ff4b03ecd1fa5d78e5cfc"
     },
     {
       "path": "templates/Agentic_Text_Authoring_Guidance.md",
